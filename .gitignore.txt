@@ -1,0 +1,21 @@
+# Python environment
+venv/
+env/
+__pycache__/
+*.pyc
+
+# PyTorch & Model Checkpoints
+*.pt
+*.pth
+*.ckpt
+
+# Data & Logs (tránh upload file dữ liệu dung lượng lớn)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.log
+
+# IDE
+.vscode/
+.idea/
