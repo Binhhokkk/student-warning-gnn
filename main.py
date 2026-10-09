@@ -1,48 +1,33 @@
+import os
 import torch
 import torch.nn as nn
-from torch_geometric.data import Data
-from sklearn.metrics import f1_score, classification_report
+from sklearn.metrics import classification_report, f1_score
 from src.model import AcademicEarlyWarningGNN
-
-def create_sample_data(num_students=100):
-    torch.manual_seed(42)
-    
-    # 1. Tạo ma trận đặc trưng
-    x = torch.randn(num_students, 4)
-    # 20 sinh viên đầu có chỉ số LMS rất thấp
-    x[:20, :] -= 2.0  
-
-    # 2. Tạo kết nối giữa các sinh viên
-    source = torch.randint(0, num_students, (400,))
-    target = torch.randint(0, num_students, (400,))
-    edge_index = torch.stack([source, target], dim=0)
-
-    # 3. Nhãn: 1 (Cảnh báo), 0 (An toàn)
-    y = torch.zeros(num_students, dtype=torch.long)
-    y[:20] = 1
-
-    # 4. Phân chia tập Train/Test cân bằng hơn (Train 80%, Test 20%)
-    perm = torch.randperm(num_students)
-    train_mask = torch.zeros(num_students, dtype=torch.bool)
-    test_mask = torch.zeros(num_students, dtype=torch.bool)
-    
-    train_mask[perm[:80]] = True
-    test_mask[perm[80:]] = True
-
-    return Data(x=x, edge_index=edge_index, y=y, train_mask=train_mask, test_mask=test_mask)
+from src.dataset import load_and_process_lms_data
 
 def main():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    print(f"🚀 Đang chạy trên thiết bị: {device}")
+    print(f"🚀 Đang khởi chạy mô hình trên thiết bị: {device}")
 
-    data = create_sample_data().to(device)
-    model = AcademicEarlyWarningGNN(in_features=4, hidden_dim=16, num_classes=2).to(device)
+    # Nạp dữ liệu thực tế từ đường dẫn CSV
+    info_file = "data/raw/studentInfo.csv"
+    vle_file = "data/raw/studentVle.csv"
+    
+    try:
+        data = load_and_process_lms_data(info_file, vle_file).to(device)
+        print(f"✅ Đã nạp thành công Đồ thị gồm {data.num_nodes} Sinh viên và {data.num_edges} Cạnh liên kết!")
+    except FileNotFoundError:
+        print("⚠️ Chưa tìm thấy file CSV thực tế trong data/raw/. Hãy kiểm tra lại thư mục!")
+        return
+
+    # Khởi tạo mô hình
+    model = AcademicEarlyWarningGNN(in_features=data.num_node_features, hidden_dim=32, num_classes=2).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=0.01, weight_decay=5e-4)
     criterion = nn.CrossEntropyLoss()
 
-    # Vòng lặp Huấn luyện
+    # Training Loop
     model.train()
-    print("\n--- BẮT ĐẦU HUẤN LUYỆN MOHÌNH GNN ---")
+    print("\n--- BẮT ĐẦU HUẤN LUYỆN TRÊN DỮ LIỆU THỰC TẾ ---")
     for epoch in range(1, 101):
         optimizer.zero_grad()
         out = model(data.x, data.edge_index)
@@ -66,6 +51,12 @@ def main():
         print(f"\n✅ F1-Score trên tập Test: {test_f1:.4f}\n")
         print("Chi tiết đánh giá phân loại:")
         print(classification_report(y_true, y_pred, target_names=['An toàn (0)', 'Cảnh báo (1)']))
+
+    # Lưu trọng số mô hình vào thư mục models/
+    os.makedirs("models", exist_ok=True)
+    model_save_path = "models/gnn_model.pt"
+    torch.save(model.state_dict(), model_save_path)
+    print(f"💾 Đã lưu mô hình thành công tại: {model_save_path}")
 
 if __name__ == "__main__":
     main()

@@ -10,12 +10,14 @@ __pycache__/
 *.ckpt
 
 # Data & Logs (tránh upload file dữ liệu dung lượng lớn)
+
 data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 *.log
-
+models/*.pkl
+models/*.pt
 # IDE
 .vscode/
 .idea/
