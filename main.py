@@ -1,6 +1,10 @@
 import os
+import sys
 import torch
 import torch.nn as nn
+
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 from sklearn.metrics import classification_report, f1_score
 from src.model import AcademicEarlyWarningGNN
 from src.dataset import load_and_process_lms_data

@@ -55,7 +55,9 @@ rpds-py==2026.9.1
 scikit-learn==1.9.1
 scipy==1.18.1
 setuptools==78.1.0
+shap==0.53.0
 six==1.17.0
+slicer==0.0.8
 starlette==1.7.0
 streamlit==1.65.0
 sympy==1.14.0

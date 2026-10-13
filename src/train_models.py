@@ -1,7 +1,11 @@
 import os
+import sys
 import joblib
 import pandas as pd
 import numpy as np
+
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 from xgboost import XGBClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import classification_report, f1_score, roc_auc_score
