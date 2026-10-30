@@ -1,0 +1,29 @@
+[
+  {
+    "course_id": "CS101",
+    "course_name": "Nhập môn lập trình",
+    "credits": 3,
+    "department": "Khoa Công nghệ Thông tin",
+    "semester": "Học kỳ 1 - 2025-2026",
+    "lecturer_name": "TS. Trần Đức Minh",
+    "lecturer_email": "minh.td@university.edu.vn"
+  },
+  {
+    "course_id": "CS102",
+    "course_name": "Kỹ thuật lập trình",
+    "credits": 3,
+    "department": "Khoa Công nghệ Thông tin",
+    "semester": "Học kỳ 2 - 2025-2026",
+    "lecturer_name": "ThS. Hoàng Thị Lan",
+    "lecturer_email": "lan.ht@university.edu.vn"
+  },
+  {
+    "course_id": "CS201",
+    "course_name": "Cấu trúc dữ liệu và Giải thuật",
+    "credits": 4,
+    "department": "Khoa Công nghệ Thông tin",
+    "semester": "Học kỳ 2 - 2025-2026",
+    "lecturer_name": "TS. Trần Đức Minh",
+    "lecturer_email": "minh.td@university.edu.vn"
+  }
+]

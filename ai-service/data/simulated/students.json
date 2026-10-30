@@ -1,0 +1,362 @@
+[
+  {
+    "student_id": "SV2026101",
+    "full_name": "Nguyễn Văn An",
+    "email": "sv2026101@student.edu.vn",
+    "class_name": "CNTT-K18A",
+    "archetype": "high_risk",
+    "notes": "Nhiều lần không nộp bài tập, tương tác LMS rất thấp, có nguy cơ nợ môn"
+  },
+  {
+    "student_id": "SV2026102",
+    "full_name": "Trần Thị Bình",
+    "email": "sv2026102@student.edu.vn",
+    "class_name": "CNTT-K18A",
+    "archetype": "medium_risk",
+    "notes": "Điểm quiz trung bình, số lần truy cập giảm dần giữa kỳ"
+  },
+  {
+    "student_id": "SV2026103",
+    "full_name": "Lê Hoàng Cường",
+    "email": "sv2026103@student.edu.vn",
+    "class_name": "CNTT-K18B",
+    "archetype": "low_risk",
+    "notes": "Chăm chỉ, làm đủ bài tập, tương tác LMS cao"
+  },
+  {
+    "student_id": "SV2026104",
+    "full_name": "Trần Quốc Thắng",
+    "email": "sv2026104@student.edu.vn",
+    "class_name": "CNTT-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026105",
+    "full_name": "Đặng Hải Trang",
+    "email": "sv2026105@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026106",
+    "full_name": "Võ Hoàng Tâm",
+    "email": "sv2026106@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "high_risk",
+    "notes": "Thiếu bài tập, ít truy cập LMS"
+  },
+  {
+    "student_id": "SV2026107",
+    "full_name": "Đặng Thị Dũng",
+    "email": "sv2026107@student.edu.vn",
+    "class_name": "KTPM-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026108",
+    "full_name": "Vũ Văn Tâm",
+    "email": "sv2026108@student.edu.vn",
+    "class_name": "KTPM-K18A",
+    "archetype": "high_risk",
+    "notes": "Thiếu bài tập, ít truy cập LMS"
+  },
+  {
+    "student_id": "SV2026109",
+    "full_name": "Hoàng Quốc Nam",
+    "email": "sv2026109@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026110",
+    "full_name": "Võ Tuấn Cường",
+    "email": "sv2026110@student.edu.vn",
+    "class_name": "KTPM-K18A",
+    "archetype": "high_risk",
+    "notes": "Thiếu bài tập, ít truy cập LMS"
+  },
+  {
+    "student_id": "SV2026111",
+    "full_name": "Võ Minh Long",
+    "email": "sv2026111@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "high_risk",
+    "notes": "Thiếu bài tập, ít truy cập LMS"
+  },
+  {
+    "student_id": "SV2026112",
+    "full_name": "Bùi Hoàng Tùng",
+    "email": "sv2026112@student.edu.vn",
+    "class_name": "KTPM-K18A",
+    "archetype": "high_risk",
+    "notes": "Thiếu bài tập, ít truy cập LMS"
+  },
+  {
+    "student_id": "SV2026113",
+    "full_name": "Đỗ Quốc Nam",
+    "email": "sv2026113@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  },
+  {
+    "student_id": "SV2026114",
+    "full_name": "Phan Hải Trang",
+    "email": "sv2026114@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026115",
+    "full_name": "Phan Ngọc Yến",
+    "email": "sv2026115@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  },
+  {
+    "student_id": "SV2026116",
+    "full_name": "Võ Minh Quân",
+    "email": "sv2026116@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  },
+  {
+    "student_id": "SV2026117",
+    "full_name": "Nguyễn Hải Khoa",
+    "email": "sv2026117@student.edu.vn",
+    "class_name": "CNTT-K18B",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026118",
+    "full_name": "Đỗ Ngọc Dũng",
+    "email": "sv2026118@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  },
+  {
+    "student_id": "SV2026119",
+    "full_name": "Vũ Đức Dũng",
+    "email": "sv2026119@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026120",
+    "full_name": "Đỗ Ngọc Linh",
+    "email": "sv2026120@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026121",
+    "full_name": "Hoàng Ngọc Thắng",
+    "email": "sv2026121@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026122",
+    "full_name": "Phan Gia Huy",
+    "email": "sv2026122@student.edu.vn",
+    "class_name": "KTPM-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026123",
+    "full_name": "Nguyễn Văn Giang",
+    "email": "sv2026123@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026124",
+    "full_name": "Vũ Quốc Huy",
+    "email": "sv2026124@student.edu.vn",
+    "class_name": "KTPM-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026125",
+    "full_name": "Vũ Ngọc Tâm",
+    "email": "sv2026125@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  },
+  {
+    "student_id": "SV2026126",
+    "full_name": "Nguyễn Minh Mai",
+    "email": "sv2026126@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026127",
+    "full_name": "Trần Thanh Thắng",
+    "email": "sv2026127@student.edu.vn",
+    "class_name": "KTPM-K18A",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  },
+  {
+    "student_id": "SV2026128",
+    "full_name": "Lê Gia Tâm",
+    "email": "sv2026128@student.edu.vn",
+    "class_name": "CNTT-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026129",
+    "full_name": "Vũ Quốc Dũng",
+    "email": "sv2026129@student.edu.vn",
+    "class_name": "CNTT-K18B",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026130",
+    "full_name": "Phan Hồng Sơn",
+    "email": "sv2026130@student.edu.vn",
+    "class_name": "CNTT-K18A",
+    "archetype": "high_risk",
+    "notes": "Thiếu bài tập, ít truy cập LMS"
+  },
+  {
+    "student_id": "SV2026131",
+    "full_name": "Vũ Hải Trang",
+    "email": "sv2026131@student.edu.vn",
+    "class_name": "CNTT-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026132",
+    "full_name": "Phạm Đức Dũng",
+    "email": "sv2026132@student.edu.vn",
+    "class_name": "CNTT-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026133",
+    "full_name": "Hoàng Tuấn Nam",
+    "email": "sv2026133@student.edu.vn",
+    "class_name": "CNTT-K18B",
+    "archetype": "high_risk",
+    "notes": "Thiếu bài tập, ít truy cập LMS"
+  },
+  {
+    "student_id": "SV2026134",
+    "full_name": "Bùi Hải Tùng",
+    "email": "sv2026134@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026135",
+    "full_name": "Lê Ngọc Khoa",
+    "email": "sv2026135@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  },
+  {
+    "student_id": "SV2026136",
+    "full_name": "Đặng Hoàng Thắng",
+    "email": "sv2026136@student.edu.vn",
+    "class_name": "KTPM-K18A",
+    "archetype": "high_risk",
+    "notes": "Thiếu bài tập, ít truy cập LMS"
+  },
+  {
+    "student_id": "SV2026137",
+    "full_name": "Bùi Hồng Giang",
+    "email": "sv2026137@student.edu.vn",
+    "class_name": "KTPM-K18A",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  },
+  {
+    "student_id": "SV2026138",
+    "full_name": "Phan Hồng Thắng",
+    "email": "sv2026138@student.edu.vn",
+    "class_name": "CNTT-K18B",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  },
+  {
+    "student_id": "SV2026139",
+    "full_name": "Trần Gia Cường",
+    "email": "sv2026139@student.edu.vn",
+    "class_name": "CNTT-K18A",
+    "archetype": "low_risk",
+    "notes": "Tham gia đều đặn, kết quả học tập ổn định"
+  },
+  {
+    "student_id": "SV2026140",
+    "full_name": "Bùi Quốc An",
+    "email": "sv2026140@student.edu.vn",
+    "class_name": "CNTT-K18A",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  },
+  {
+    "student_id": "SV2026141",
+    "full_name": "Huỳnh Tuấn Long",
+    "email": "sv2026141@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  },
+  {
+    "student_id": "SV2026142",
+    "full_name": "Trần Thanh Sơn",
+    "email": "sv2026142@student.edu.vn",
+    "class_name": "CNTT-K18B",
+    "archetype": "high_risk",
+    "notes": "Thiếu bài tập, ít truy cập LMS"
+  },
+  {
+    "student_id": "SV2026143",
+    "full_name": "Võ Đức Quân",
+    "email": "sv2026143@student.edu.vn",
+    "class_name": "KTPM-K18A",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  },
+  {
+    "student_id": "SV2026144",
+    "full_name": "Phạm Tuấn Cường",
+    "email": "sv2026144@student.edu.vn",
+    "class_name": "KHTN-K18A",
+    "archetype": "high_risk",
+    "notes": "Thiếu bài tập, ít truy cập LMS"
+  },
+  {
+    "student_id": "SV2026145",
+    "full_name": "Bùi Hồng Bình",
+    "email": "sv2026145@student.edu.vn",
+    "class_name": "CNTT-K18A",
+    "archetype": "medium_risk",
+    "notes": "Học không đều, điểm kiểm tra giao động 5.0 - 6.5"
+  }
+]

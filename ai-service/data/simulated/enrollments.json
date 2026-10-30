@@ -1,0 +1,737 @@
+[
+  {
+    "enrollment_id": "ENR_SV2026101_CS101",
+    "student_id": "SV2026101",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026101_CS102",
+    "student_id": "SV2026101",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026101_CS201",
+    "student_id": "SV2026101",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026102_CS102",
+    "student_id": "SV2026102",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026102_CS201",
+    "student_id": "SV2026102",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026103_CS102",
+    "student_id": "SV2026103",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026103_CS101",
+    "student_id": "SV2026103",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026104_CS101",
+    "student_id": "SV2026104",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026104_CS201",
+    "student_id": "SV2026104",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026105_CS101",
+    "student_id": "SV2026105",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026105_CS201",
+    "student_id": "SV2026105",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026105_CS102",
+    "student_id": "SV2026105",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026106_CS102",
+    "student_id": "SV2026106",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026106_CS201",
+    "student_id": "SV2026106",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026106_CS101",
+    "student_id": "SV2026106",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026107_CS102",
+    "student_id": "SV2026107",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026107_CS201",
+    "student_id": "SV2026107",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026108_CS201",
+    "student_id": "SV2026108",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026108_CS101",
+    "student_id": "SV2026108",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026109_CS101",
+    "student_id": "SV2026109",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026109_CS102",
+    "student_id": "SV2026109",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026109_CS201",
+    "student_id": "SV2026109",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026110_CS201",
+    "student_id": "SV2026110",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026110_CS101",
+    "student_id": "SV2026110",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026111_CS102",
+    "student_id": "SV2026111",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026111_CS201",
+    "student_id": "SV2026111",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026112_CS101",
+    "student_id": "SV2026112",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026112_CS201",
+    "student_id": "SV2026112",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026113_CS201",
+    "student_id": "SV2026113",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026113_CS101",
+    "student_id": "SV2026113",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026114_CS102",
+    "student_id": "SV2026114",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026114_CS101",
+    "student_id": "SV2026114",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026114_CS201",
+    "student_id": "SV2026114",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026115_CS102",
+    "student_id": "SV2026115",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026115_CS201",
+    "student_id": "SV2026115",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026116_CS201",
+    "student_id": "SV2026116",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026116_CS101",
+    "student_id": "SV2026116",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026116_CS102",
+    "student_id": "SV2026116",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026117_CS101",
+    "student_id": "SV2026117",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026117_CS102",
+    "student_id": "SV2026117",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026118_CS102",
+    "student_id": "SV2026118",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026118_CS201",
+    "student_id": "SV2026118",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026119_CS101",
+    "student_id": "SV2026119",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026119_CS201",
+    "student_id": "SV2026119",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026119_CS102",
+    "student_id": "SV2026119",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026120_CS201",
+    "student_id": "SV2026120",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026120_CS101",
+    "student_id": "SV2026120",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026121_CS201",
+    "student_id": "SV2026121",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026121_CS101",
+    "student_id": "SV2026121",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026122_CS201",
+    "student_id": "SV2026122",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026122_CS101",
+    "student_id": "SV2026122",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026123_CS201",
+    "student_id": "SV2026123",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026123_CS101",
+    "student_id": "SV2026123",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026124_CS101",
+    "student_id": "SV2026124",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026124_CS102",
+    "student_id": "SV2026124",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026125_CS101",
+    "student_id": "SV2026125",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026125_CS102",
+    "student_id": "SV2026125",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026126_CS102",
+    "student_id": "SV2026126",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026126_CS201",
+    "student_id": "SV2026126",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026127_CS102",
+    "student_id": "SV2026127",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026127_CS201",
+    "student_id": "SV2026127",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026128_CS102",
+    "student_id": "SV2026128",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026128_CS101",
+    "student_id": "SV2026128",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026129_CS102",
+    "student_id": "SV2026129",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026129_CS201",
+    "student_id": "SV2026129",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026130_CS201",
+    "student_id": "SV2026130",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026130_CS101",
+    "student_id": "SV2026130",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026130_CS102",
+    "student_id": "SV2026130",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026131_CS102",
+    "student_id": "SV2026131",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026131_CS101",
+    "student_id": "SV2026131",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026131_CS201",
+    "student_id": "SV2026131",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026132_CS201",
+    "student_id": "SV2026132",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026132_CS101",
+    "student_id": "SV2026132",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026132_CS102",
+    "student_id": "SV2026132",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026133_CS102",
+    "student_id": "SV2026133",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026133_CS201",
+    "student_id": "SV2026133",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026133_CS101",
+    "student_id": "SV2026133",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026134_CS201",
+    "student_id": "SV2026134",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026134_CS102",
+    "student_id": "SV2026134",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026135_CS201",
+    "student_id": "SV2026135",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026135_CS102",
+    "student_id": "SV2026135",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026136_CS201",
+    "student_id": "SV2026136",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026136_CS101",
+    "student_id": "SV2026136",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026136_CS102",
+    "student_id": "SV2026136",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026137_CS101",
+    "student_id": "SV2026137",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026137_CS102",
+    "student_id": "SV2026137",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026138_CS102",
+    "student_id": "SV2026138",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026138_CS201",
+    "student_id": "SV2026138",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026139_CS201",
+    "student_id": "SV2026139",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026139_CS101",
+    "student_id": "SV2026139",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026139_CS102",
+    "student_id": "SV2026139",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026140_CS102",
+    "student_id": "SV2026140",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026140_CS101",
+    "student_id": "SV2026140",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026141_CS102",
+    "student_id": "SV2026141",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026141_CS101",
+    "student_id": "SV2026141",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026141_CS201",
+    "student_id": "SV2026141",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026142_CS101",
+    "student_id": "SV2026142",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026142_CS201",
+    "student_id": "SV2026142",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026143_CS201",
+    "student_id": "SV2026143",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026143_CS101",
+    "student_id": "SV2026143",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026144_CS201",
+    "student_id": "SV2026144",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026144_CS101",
+    "student_id": "SV2026144",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026145_CS201",
+    "student_id": "SV2026145",
+    "course_id": "CS201",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026145_CS102",
+    "student_id": "SV2026145",
+    "course_id": "CS102",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  },
+  {
+    "enrollment_id": "ENR_SV2026145_CS101",
+    "student_id": "SV2026145",
+    "course_id": "CS101",
+    "semester": "HK2-2025-2026",
+    "enrolled_date": "2026-01-10"
+  }
+]

@@ -1,0 +1,867 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  fetchTeacherCourses, 
+  fetchCourseStudents, 
+  fetchAdvisingLogs, 
+  createAdvisingLog, 
+  simulateInterventionApi,
+  downloadTeacherRiskExcelUrl 
+} from '../services/api';
+
+export default function TeacherPortal({ user, activeTab, onTabChange }) {
+  const teacherUsername = user?.username || 'teacher1';
+  
+  // Courses state
+  const [courses, setCourses] = useState([]);
+  const [selectedCourse, setSelectedCourse] = useState('IT3011');
+  
+  // Students and filter state
+  const [students, setStudents] = useState([]);
+  const [distribution, setDistribution] = useState({ high: 0, medium: 0, low: 0, highPct: 0, medPct: 0, lowPct: 0 });
+  const [loadingStudents, setLoadingStudents] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [riskFilter, setRiskFilter] = useState('all');
+  const [selectedStudent, setSelectedStudent] = useState(null);
+
+  // What-If Simulation State
+  const [whatIfAttendance, setWhatIfAttendance] = useState(75);
+  const [whatIfQuiz, setWhatIfQuiz] = useState(4.2);
+  const [whatIfMissing, setWhatIfMissing] = useState(1);
+  const [simulatedRisk, setSimulatedRisk] = useState(78);
+  const [simulating, setSimulating] = useState(false);
+
+  // Advising Log State
+  const [advisingLogs, setAdvisingLogs] = useState([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [submittingLog, setSubmittingLog] = useState(false);
+  const [logSuccessMessage, setLogSuccessMessage] = useState('');
+
+  const [newLog, setNewLog] = useState({
+    studentId: '',
+    type: 'Gặp trực tiếp',
+    note: ''
+  });
+
+  // 1. Tải danh sách học phần phụ trách từ CSDL
+  useEffect(() => {
+    async function loadCourses() {
+      try {
+        const data = await fetchTeacherCourses(teacherUsername);
+        if (data.courses && data.courses.length > 0) {
+          setCourses(data.courses);
+          // Nếu khóa học hiện tại không có trong danh sách, chọn môn đầu tiên
+          if (!data.courses.some(c => c.courseId === selectedCourse)) {
+            setSelectedCourse(data.courses[0].courseId);
+          }
+        }
+      } catch (err) {
+        console.error('Lỗi tải danh mục môn học:', err);
+      }
+    }
+    loadCourses();
+  }, [teacherUsername]);
+
+  // 2. Tải danh sách sinh viên & dự báo AI theo học phần đã chọn
+  useEffect(() => {
+    async function loadStudents() {
+      if (!selectedCourse) return;
+      setLoadingStudents(true);
+      try {
+        const data = await fetchCourseStudents(teacherUsername, selectedCourse);
+        if (data.students) {
+          const mapped = data.students.map(s => {
+            const riskPct = Math.round(s.riskScore * 100);
+            const level = s.riskLevel === 'Cao' || s.riskLevel === 'High' ? 'danger' :
+                          (s.riskLevel === 'Trung bình' || s.riskLevel === 'Medium' ? 'warning' : 'safe');
+            
+            return {
+              id: s.studentId,
+              name: s.fullName,
+              class: s.className,
+              email: s.email,
+              risk: riskPct,
+              level: level,
+              midterm: s.metrics?.quizScore ? Math.round(s.metrics.quizScore * 10) / 10 : 7.0,
+              attendance: `${s.metrics?.attendanceRate || 85}%`,
+              quiz: `${s.metrics?.quizScore || 7.0}`,
+              lmsDays: s.metrics?.activeDays || 15,
+              missing: s.metrics?.assignmentMissing || 0,
+              mainFactor: s.riskFactors && s.riskFactors.length > 0 ? (s.riskFactors[0].description || s.riskFactors[0].label) : 'Chuyên cần và tương tác LMS',
+              status: s.status,
+              rawMetrics: s.metrics
+            };
+          });
+
+          setStudents(mapped);
+          if (data.distribution) {
+            setDistribution(data.distribution);
+          }
+          if (mapped.length > 0) {
+            setSelectedStudent(mapped[0]);
+            setNewLog(prev => ({ ...prev, studentId: mapped[0].id }));
+            setSimulatedRisk(mapped[0].risk);
+          }
+        }
+      } catch (err) {
+        console.error('Lỗi tải sinh viên lớp:', err);
+      } finally {
+        setLoadingStudents(false);
+      }
+    }
+    loadStudents();
+  }, [selectedCourse, teacherUsername]);
+
+  // 3. Tải lịch sử tư vấn từ CSDL
+  useEffect(() => {
+    async function loadLogs() {
+      setLoadingLogs(true);
+      try {
+        const data = await fetchAdvisingLogs();
+        if (data.logs) {
+          setAdvisingLogs(data.logs.map(l => ({
+            id: l.logId,
+            studentId: l.studentId,
+            studentName: l.studentName || l.studentId,
+            date: new Date(l.createdAt).toLocaleDateString('vi-VN'),
+            type: l.contactType,
+            note: l.notes,
+            status: l.status
+          })));
+        }
+      } catch (err) {
+        console.error('Lỗi tải nhật ký tư vấn:', err);
+      } finally {
+        setLoadingLogs(false);
+      }
+    }
+    loadLogs();
+  }, [activeTab]);
+
+  // Run What-If simulation with real backend API
+  const handleSimulate = async (att, qz, miss) => {
+    setSimulating(true);
+    try {
+      const payload = {
+        student_id: selectedStudent?.id || 'SV2026101',
+        attendance_rate: att / 100.0,
+        quiz_score: qz,
+        assignments_completed: 4 - miss,
+        total_assignments: 4
+      };
+
+      const res = await simulateInterventionApi(payload);
+      if (res && (res.new_risk_percentage !== undefined || res.simulated_risk !== undefined)) {
+        setSimulatedRisk(Math.round(res.new_risk_percentage || res.simulated_risk));
+      } else {
+        const base = selectedStudent ? selectedStudent.risk : 78;
+        let est = base - ((att - 75) * 0.8) - ((qz - 4.2) * 6) - ((1 - miss) * 20);
+        setSimulatedRisk(Math.max(10, Math.min(95, Math.round(est))));
+      }
+    } catch {
+      const base = selectedStudent ? selectedStudent.risk : 78;
+      let est = base - ((att - 75) * 0.8) - ((qz - 4.2) * 6) - ((1 - miss) * 20);
+      setSimulatedRisk(Math.max(10, Math.min(95, Math.round(est))));
+    } finally {
+      setSimulating(false);
+    }
+  };
+
+  const handleAddLog = async (e) => {
+    e.preventDefault();
+    if (!newLog.note.trim() || !newLog.studentId) return;
+
+    setSubmittingLog(true);
+    setLogSuccessMessage('');
+    try {
+      const payload = {
+        studentId: newLog.studentId,
+        courseId: selectedCourse,
+        lecturerUsername: teacherUsername,
+        contactType: newLog.type,
+        notes: newLog.note.trim(),
+        status: 'Đang theo dõi'
+      };
+
+      await createAdvisingLog(payload);
+
+      // Refresh list
+      const refreshed = await fetchAdvisingLogs();
+      if (refreshed.logs) {
+        setAdvisingLogs(refreshed.logs.map(l => ({
+          id: l.logId,
+          studentId: l.studentId,
+          studentName: l.studentName || l.studentId,
+          date: new Date(l.createdAt).toLocaleDateString('vi-VN'),
+          type: l.contactType,
+          note: l.notes,
+          status: l.status
+        })));
+      }
+
+      setLogSuccessMessage('✓ Đã lưu thành công buổi tư vấn vào cơ sở dữ liệu!');
+      setNewLog({ studentId: students[0]?.id || '', type: 'Gặp trực tiếp', note: '' });
+      setTimeout(() => setLogSuccessMessage(''), 4000);
+    } catch (err) {
+      alert(err.message || 'Không thể lưu nhật ký tư vấn!');
+    } finally {
+      setSubmittingLog(false);
+    }
+  };
+
+  const filteredStudents = students.filter(s => {
+    const matchSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.id.toLowerCase().includes(searchQuery.toLowerCase());
+    if (riskFilter === 'danger') return matchSearch && s.level === 'danger';
+    if (riskFilter === 'warning') return matchSearch && s.level === 'warning';
+    if (riskFilter === 'safe') return matchSearch && s.level === 'safe';
+    return matchSearch;
+  });
+
+  const selectedCourseObj = courses.find(c => c.courseId === selectedCourse);
+
+  return (
+    <div className="flex flex-col w-full pb-16">
+      {/* 3.1 TAB: DASHBOARD GIẢNG VIÊN */}
+      {activeTab === 'dashboard' && (
+        <div className="flex flex-col w-full space-y-6">
+          {/* Header Controls */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-surface-container-lowest p-5 rounded-2xl shadow-sm">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed uppercase tracking-wider">
+                  Kỳ 2 • 2024-2025
+                </span>
+                <span className="text-[12px] text-outline">Đồng bộ Hệ thống: Vừa xong</span>
+              </div>
+              <h1 className="text-[24px] font-bold text-primary mt-1">
+                Tổng quan giám sát học phần & Rủi ro học vụ
+              </h1>
+              <p className="text-[13px] text-on-surface-variant">
+                Giảng viên: <strong className="text-on-surface">{user?.fullName || 'TS. Trần Đức Minh'}</strong> • Lớp học phần: <strong>{selectedCourseObj ? `${selectedCourseObj.courseId} - ${selectedCourseObj.courseName}` : selectedCourse}</strong>
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <select 
+                value={selectedCourse}
+                onChange={(e) => setSelectedCourse(e.target.value)}
+                className="px-4 py-2.5 rounded-xl bg-surface-container-low text-[13px] font-bold text-primary border-none cursor-pointer focus:outline-none shadow-sm"
+              >
+                {courses.length > 0 ? (
+                  courses.map(c => (
+                    <option key={c.courseId} value={c.courseId}>
+                      {c.courseId} — {c.courseName}
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="IT3011">IT3011 — Cấu trúc dữ liệu & Giải thuật</option>
+                    <option value="IT3020">IT3020 — Toán rời rạc & Đồ thị</option>
+                    <option value="IT2030">IT2030 — Lập trình hướng đối tượng</option>
+                  </>
+                )}
+              </select>
+            </div>
+          </div>
+
+          {/* 4 KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-5 bg-surface-container-lowest rounded-2xl shadow-sm border-t-4 border-error flex flex-col justify-between">
+              <div className="flex items-start justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-outline uppercase tracking-wider">Nguy cơ rớt cao</span>
+                  <div className="flex items-baseline gap-2 mt-2">
+                    <span className="text-[28px] font-bold text-error font-mono">{distribution.high}</span>
+                    <span className="text-[12px] text-outline">SV ({distribution.highPct}%)</span>
+                  </div>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-error-container text-on-error-container flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[22px]">warning</span>
+                </div>
+              </div>
+              <div className="mt-4 pt-2 border-t border-surface-container flex items-center justify-between text-[11px] text-error font-semibold">
+                <span>Cần can thiệp gấp</span>
+                <span>Báo động đỏ</span>
+              </div>
+            </div>
+
+            <div className="p-5 bg-surface-container-lowest rounded-2xl shadow-sm border-t-4 border-amber-500 flex flex-col justify-between">
+              <div className="flex items-start justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-outline uppercase tracking-wider">Nguy cơ trung bình</span>
+                  <div className="flex items-baseline gap-2 mt-2">
+                    <span className="text-[28px] font-bold text-amber-600 font-mono">{distribution.medium}</span>
+                    <span className="text-[12px] text-outline">SV ({distribution.medPct}%)</span>
+                  </div>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[22px]">notification_important</span>
+                </div>
+              </div>
+              <div className="mt-4 pt-2 border-t border-surface-container flex items-center justify-between text-[11px] text-on-surface-variant">
+                <span>Khuyến nghị theo dõi</span>
+                <span className="text-primary font-semibold">Tập trung Quiz</span>
+              </div>
+            </div>
+
+            <div className="p-5 bg-surface-container-lowest rounded-2xl shadow-sm border-t-4 border-emerald-500 flex flex-col justify-between">
+              <div className="flex items-start justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-outline uppercase tracking-wider">Vùng an toàn</span>
+                  <div className="flex items-baseline gap-2 mt-2">
+                    <span className="text-[28px] font-bold text-emerald-600 font-mono">{distribution.low}</span>
+                    <span className="text-[12px] text-outline">SV ({distribution.lowPct}%)</span>
+                  </div>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[22px]">check_circle</span>
+                </div>
+              </div>
+              <div className="mt-4 pt-2 border-t border-surface-container flex items-center justify-between text-[11px] text-on-surface-variant">
+                <span>Tiến độ ổn định</span>
+                <span className="text-emerald-700 font-semibold">Tự học tốt</span>
+              </div>
+            </div>
+
+            <div className="p-5 bg-surface-container-lowest rounded-2xl shadow-sm border-t-4 border-primary flex flex-col justify-between">
+              <div className="flex items-start justify-between">
+                <div>
+                  <span className="text-[11px] font-bold text-outline uppercase tracking-wider">Tổng số sinh viên</span>
+                  <div className="flex items-baseline gap-2 mt-2">
+                    <span className="text-[28px] font-bold text-primary font-mono">{students.length}</span>
+                    <span className="text-[12px] text-outline">Đã nạp</span>
+                  </div>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-surface-container-high text-primary flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[22px]">groups</span>
+                </div>
+              </div>
+              <div className="mt-4 pt-2 border-t border-surface-container flex items-center justify-between text-[11px] text-on-surface-variant">
+                <span>Học phần hiện tại</span>
+                <span className="text-secondary font-semibold">{selectedCourse}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Charts & Urgent Students Overview */}
+          <div className="grid grid-cols-12 gap-6 items-start">
+            {/* Left 7 cols: Score distribution */}
+            <div className="col-span-12 lg:col-span-7 bg-surface-container-lowest p-5 rounded-2xl shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-[16px] font-bold text-primary">Phân bố nguy cơ học vụ (AI Inference)</h3>
+                  <p className="text-[12px] text-outline mt-0.5">Mô hình XGBoost phân tích dữ liệu thực tế thời gian thực</p>
+                </div>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">
+                  {students.length} Sinh viên
+                </span>
+              </div>
+
+              {/* Visual Distribution Bars */}
+              <div className="space-y-3 pt-3">
+                <div>
+                  <div className="flex justify-between text-[12px] mb-1">
+                    <span className="font-semibold text-error">Nguy cơ cao (Báo động đỏ) — {distribution.high} SV</span>
+                    <span className="font-bold text-error font-mono">{distribution.highPct}%</span>
+                  </div>
+                  <div className="w-full bg-surface-container h-2.5 rounded-full overflow-hidden">
+                    <div className="bg-error h-full rounded-full transition-all duration-700" style={{ width: `${distribution.highPct}%` }}></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[12px] mb-1">
+                    <span className="font-semibold text-amber-700">Nguy cơ trung bình (Cần lưu ý) — {distribution.medium} SV</span>
+                    <span className="font-bold text-amber-600 font-mono">{distribution.medPct}%</span>
+                  </div>
+                  <div className="w-full bg-surface-container h-2.5 rounded-full overflow-hidden">
+                    <div className="bg-amber-500 h-full rounded-full transition-all duration-700" style={{ width: `${distribution.medPct}%` }}></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[12px] mb-1">
+                    <span className="font-semibold text-emerald-700">Vùng an toàn — {distribution.low} SV</span>
+                    <span className="font-bold text-emerald-600 font-mono">{distribution.lowPct}%</span>
+                  </div>
+                  <div className="w-full bg-surface-container h-2.5 rounded-full overflow-hidden">
+                    <div className="bg-emerald-500 h-full rounded-full transition-all duration-700" style={{ width: `${distribution.lowPct}%` }}></div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center justify-between border-t border-surface-container text-[12px]">
+                <button 
+                  onClick={() => onTabChange('students')}
+                  className="text-secondary font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">groups</span>
+                  <span>Mở danh sách chi tiết sinh viên lớp</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Right 5 cols: Top Urgent Students */}
+            <div className="col-span-12 lg:col-span-5 bg-surface-container-lowest p-5 rounded-2xl shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[16px] font-bold text-primary flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[18px] text-error">emergency</span>
+                  <span>Sinh viên báo động đỏ tuần này</span>
+                </h3>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-error-container text-on-error-container">
+                  Cần can thiệp
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {students.filter(s => s.level === 'danger').slice(0, 4).map(st => (
+                  <div 
+                    key={st.id}
+                    onClick={() => { setSelectedStudent(st); onTabChange('analysis'); }}
+                    className="p-3 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex items-center justify-between gap-3 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-error text-on-error flex items-center justify-center font-bold text-[12px]">
+                        {st.name.substring(0, 2).toUpperCase()}
+                      </div>
+                      <div>
+                        <div className="text-[13px] font-bold text-on-surface">{st.name}</div>
+                        <div className="text-[11px] text-outline font-mono">{st.id} • {st.class}</div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-[11px] font-bold">
+                        {st.risk}% rủi ro
+                      </span>
+                      <div className="text-[11px] text-outline mt-0.5">CC: {st.attendance}</div>
+                    </div>
+                  </div>
+                ))}
+
+                {students.filter(s => s.level === 'danger').length === 0 && (
+                  <div className="p-4 rounded-xl bg-emerald-50 text-emerald-800 text-[13px] text-center font-semibold">
+                    🎉 Không có sinh viên nào trong vùng nguy cơ cao ở môn này!
+                  </div>
+                )}
+              </div>
+
+              <button 
+                onClick={() => onTabChange('students')}
+                className="w-full py-2 rounded-xl bg-surface-container text-primary font-semibold text-[13px] hover:bg-surface-container-high transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>Xem Tất Cả {students.length} Sinh Viên</span>
+                <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3.2 TAB: QUẢN LÝ DANH SÁCH SINH VIÊN */}
+      {activeTab === 'students' && (
+        <div className="flex flex-col w-full space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-surface-container-lowest p-5 rounded-2xl shadow-sm">
+            <div>
+              <h2 className="text-[20px] font-bold text-primary">Danh sách sinh viên lớp {selectedCourse}</h2>
+              <p className="text-[12px] text-outline mt-0.5">Tìm kiếm, lọc nguy cơ AI và điều hướng phân tích can thiệp</p>
+            </div>
+            
+            {/* Search Input & Excel Export */}
+            <div className="flex items-center gap-3 w-full md:w-auto">
+              <div className="relative w-full md:w-72">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
+                <input 
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm theo MSSV, Họ tên..."
+                  className="w-full h-10 pl-10 pr-4 rounded-xl bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <a
+                href={downloadTeacherRiskExcelUrl(teacherUsername, selectedCourse)}
+                target="_blank"
+                rel="noreferrer"
+                className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer shrink-0"
+                title="Xuất bảng điểm và nguy cơ học vụ ra tệp Excel (.xlsx)"
+              >
+                <span className="material-symbols-outlined text-[18px]">download</span>
+                <span>Xuất Excel</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Filter Pills */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[12px] text-on-surface-variant font-semibold mr-2">Mức nguy cơ:</span>
+            <button 
+              onClick={() => setRiskFilter('all')}
+              className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all cursor-pointer ${riskFilter === 'all' ? 'bg-primary text-on-primary font-bold' : 'bg-surface-container text-on-surface-variant'}`}
+            >
+              Tất cả ({students.length})
+            </button>
+            <button 
+              onClick={() => setRiskFilter('danger')}
+              className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${riskFilter === 'danger' ? 'bg-error text-on-error font-bold' : 'bg-surface-container text-error'}`}
+            >
+              <span className="w-2 h-2 rounded-full bg-error"></span>
+              Nguy cơ cao ({students.filter(s => s.level === 'danger').length})
+            </button>
+            <button 
+              onClick={() => setRiskFilter('warning')}
+              className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${riskFilter === 'warning' ? 'bg-amber-600 text-white font-bold' : 'bg-surface-container text-amber-700'}`}
+            >
+              <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+              Nguy cơ TB ({students.filter(s => s.level === 'warning').length})
+            </button>
+            <button 
+              onClick={() => setRiskFilter('safe')}
+              className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${riskFilter === 'safe' ? 'bg-emerald-600 text-white font-bold' : 'bg-surface-container text-emerald-700'}`}
+            >
+              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+              An toàn ({students.filter(s => s.level === 'safe').length})
+            </button>
+          </div>
+
+          {/* Student Table */}
+          <div className="bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden">
+            {loadingStudents ? (
+              <div className="p-8 text-center text-outline">
+                <span className="material-symbols-outlined text-[32px] animate-spin text-primary">sync</span>
+                <p className="mt-2 text-[13px]">Đang tải dữ liệu và chạy phân tích AI...</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto w-full">
+                <table className="w-full text-left border-collapse text-[13px]">
+                  <thead>
+                    <tr className="bg-surface-container-low text-on-surface-variant text-[11px] uppercase tracking-wider font-bold">
+                      <th className="py-3 px-4">Sinh viên</th>
+                      <th className="py-3 px-4">Mức nguy cơ (AI)</th>
+                      <th className="py-3 px-4 text-center">Điểm QT</th>
+                      <th className="py-3 px-4">Chuyên cần</th>
+                      <th className="py-3 px-4">Quiz LMS</th>
+                      <th className="py-3 px-4">Yếu tố ảnh hưởng chính</th>
+                      <th className="py-3 px-4 text-right">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-surface-container">
+                    {filteredStudents.map(st => (
+                      <tr key={st.id} className="hover:bg-surface-container-low/40 transition-colors">
+                        <td className="py-3.5 px-4">
+                          <div className="font-bold text-on-surface">{st.name}</div>
+                          <div className="text-[11px] text-outline font-mono">{st.id} • {st.class}</div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                            st.level === 'danger' ? 'bg-error-container text-on-error-container' :
+                            st.level === 'warning' ? 'bg-amber-100 text-amber-800' :
+                            'bg-emerald-100 text-emerald-800'
+                          }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${st.level === 'danger' ? 'bg-error' : st.level === 'warning' ? 'bg-amber-600' : 'bg-emerald-600'}`}></span>
+                            {st.risk}% Nguy cơ
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-center font-bold font-mono text-[14px]">
+                          {st.midterm}
+                        </td>
+                        <td className="py-3.5 px-4 font-semibold">
+                          {st.attendance}
+                        </td>
+                        <td className="py-3.5 px-4 font-mono font-semibold">
+                          {st.quiz} / 10
+                        </td>
+                        <td className="py-3.5 px-4 text-on-surface-variant text-[12px]">
+                          {st.mainFactor}
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <button 
+                            onClick={() => { setSelectedStudent(st); onTabChange('analysis'); }}
+                            className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[12px] font-semibold hover:bg-primary-container transition-all cursor-pointer"
+                          >
+                            Phân tích & What-If
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 3.3 TAB: PHÂN TÍCH CHUYÊN SÂU & MÔ PHỎNG WHAT-IF */}
+      {activeTab === 'analysis' && selectedStudent && (
+        <div className="flex flex-col w-full space-y-6">
+          {/* Header Context for Selected Student */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-surface-container-lowest p-5 rounded-2xl shadow-sm">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-primary text-on-primary flex items-center justify-center font-bold text-[18px]">
+                {selectedStudent.name.substring(0, 2).toUpperCase()}
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[20px] font-bold text-primary">{selectedStudent.name}</h2>
+                  <span className="px-2 py-0.5 rounded bg-surface-container font-mono text-[11px] font-bold text-on-surface-variant">
+                    {selectedStudent.id}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-surface-container text-[11px] text-outline">
+                    Lớp {selectedStudent.class}
+                  </span>
+                </div>
+                <p className="text-[12px] text-on-surface-variant mt-0.5">
+                  Email: {selectedStudent.email} • Môn học: <strong>{selectedCourse} - {selectedCourseObj?.courseName}</strong>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button 
+                onClick={() => {
+                  setNewLog(prev => ({ ...prev, studentId: selectedStudent.id }));
+                  onTabChange('advising');
+                }}
+                className="px-4 py-2 rounded-xl bg-secondary text-on-secondary font-semibold text-[13px] hover:opacity-95 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <span className="material-symbols-outlined text-[16px]">edit_note</span>
+                <span>Ghi Sổ Tư Vấn</span>
+              </button>
+              <button 
+                onClick={() => onTabChange('students')}
+                className="px-3 py-2 rounded-xl bg-surface-container text-on-surface-variant hover:bg-surface-container-high text-[12px] font-semibold transition-all cursor-pointer"
+              >
+                Quay lại DS
+              </button>
+            </div>
+          </div>
+
+          {/* WHAT-IF SIMULATOR CARD */}
+          <div className="bg-gradient-to-br from-surface-container-lowest via-surface-container-low to-surface-container-lowest p-6 rounded-2xl shadow-sm border border-secondary/20 space-y-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-[18px] font-bold text-primary flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[22px] text-secondary">tune</span>
+                  <span>Mô phỏng can thiệp What-If (Realtime AI Simulator)</span>
+                </h3>
+                <p className="text-[12px] text-outline mt-0.5">
+                  Điều chỉnh giả định các chỉ số hành vi học tập để dự đoán ngay xác suất rủi ro qua mô hình AI
+                </p>
+              </div>
+              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-secondary-fixed text-secondary">
+                FastAPI PyTorch / XGBoost
+              </span>
+            </div>
+
+            {/* Sliders Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+              <div className="p-4 rounded-xl bg-surface-container-lowest shadow-sm space-y-2">
+                <div className="flex justify-between text-[13px] font-semibold">
+                  <span>Tỷ lệ chuyên cần giả định:</span>
+                  <span className="text-primary font-bold font-mono">{whatIfAttendance}%</span>
+                </div>
+                <input 
+                  type="range"
+                  min="50"
+                  max="100"
+                  value={whatIfAttendance}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setWhatIfAttendance(val);
+                    handleSimulate(val, whatIfQuiz, whatIfMissing);
+                  }}
+                  className="w-full accent-primary cursor-pointer"
+                />
+                <span className="text-[11px] text-outline block">Mức hiện tại: {selectedStudent.attendance}</span>
+              </div>
+
+              <div className="p-4 rounded-xl bg-surface-container-lowest shadow-sm space-y-2">
+                <div className="flex justify-between text-[13px] font-semibold">
+                  <span>Điểm Quiz ôn tập thêm:</span>
+                  <span className="text-secondary font-bold font-mono">{whatIfQuiz} / 10</span>
+                </div>
+                <input 
+                  type="range"
+                  min="3.0"
+                  max="10.0"
+                  step="0.5"
+                  value={whatIfQuiz}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setWhatIfQuiz(val);
+                    handleSimulate(whatIfAttendance, val, whatIfMissing);
+                  }}
+                  className="w-full accent-secondary cursor-pointer"
+                />
+                <span className="text-[11px] text-outline block">Mức hiện tại: {selectedStudent.quiz} / 10</span>
+              </div>
+
+              <div className="p-4 rounded-xl bg-surface-container-lowest shadow-sm space-y-2">
+                <div className="flex justify-between text-[13px] font-semibold">
+                  <span>Số bài tập nợ chưa nộp:</span>
+                  <span className="text-error font-bold font-mono">{whatIfMissing} bài</span>
+                </div>
+                <input 
+                  type="range"
+                  min="0"
+                  max="3"
+                  value={whatIfMissing}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setWhatIfMissing(val);
+                    handleSimulate(whatIfAttendance, whatIfQuiz, val);
+                  }}
+                  className="w-full accent-error cursor-pointer"
+                />
+                <span className="text-[11px] text-outline block">Mức hiện tại: {selectedStudent.missing} bài thiếu</span>
+              </div>
+            </div>
+
+            {/* Simulation Result Comparison */}
+            <div className="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-6">
+                <div>
+                  <span className="text-[11px] text-outline font-bold uppercase">Nguy cơ hiện tại</span>
+                  <div className="text-[26px] font-bold text-error font-mono">{selectedStudent.risk}%</div>
+                </div>
+                <span className="material-symbols-outlined text-outline text-[24px]">trending_flat</span>
+                <div>
+                  <span className="text-[11px] text-secondary font-bold uppercase">Dự đoán sau can thiệp</span>
+                  <div className="text-[26px] font-bold text-primary font-mono flex items-center gap-2">
+                    <span>{simulatedRisk}%</span>
+                    {simulating && <span className="text-[11px] text-secondary animate-pulse">Đang tính...</span>}
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-[12px] text-on-surface-variant max-w-md">
+                {simulatedRisk < 35 ? (
+                  <span className="text-emerald-700 font-bold flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                    Kịch bản khả thi! Sinh viên sẽ thoát khỏi diện cảnh báo học vụ.
+                  </span>
+                ) : (
+                  <span className="text-amber-700 font-bold flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[16px]">info</span>
+                    Cần tăng thêm chuyên cần hoặc hoàn thành nộp bài Lab bù để kéo rủi ro &lt; 30%.
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3.4 TAB: THEO DÕI HỖ TRỢ HỌC TẬP (ADVISING LOGS) */}
+      {activeTab === 'advising' && (
+        <div className="flex flex-col w-full space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container-lowest p-5 rounded-2xl shadow-sm">
+            <div>
+              <h2 className="text-[20px] font-bold text-primary">Sổ tay theo dõi hỗ trợ & Cố vấn học tập</h2>
+              <p className="text-[12px] text-outline mt-0.5">Ghi chép các buổi tiếp xúc, kế hoạch can thiệp và theo dõi phản hồi sinh viên vào CSDL</p>
+            </div>
+            {logSuccessMessage && (
+              <span className="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-[12px] font-bold animate-pulse">
+                {logSuccessMessage}
+              </span>
+            )}
+          </div>
+
+          {/* Form Create New Log */}
+          <form onSubmit={handleAddLog} className="bg-surface-container-lowest p-5 rounded-2xl shadow-sm space-y-4">
+            <h3 className="text-[16px] font-bold text-primary flex items-center gap-2">
+              <span className="material-symbols-outlined text-[20px] text-secondary">edit_note</span>
+              <span>Ghi nhận phiên hỗ trợ học tập mới</span>
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-[11px] font-bold text-outline uppercase block mb-1">Chọn sinh viên</label>
+                <select 
+                  value={newLog.studentId}
+                  onChange={(e) => setNewLog({ ...newLog, studentId: e.target.value })}
+                  className="w-full p-2.5 rounded-xl bg-surface-container-low text-[13px] text-on-surface focus:outline-none"
+                >
+                  {students.map(s => (
+                    <option key={s.id} value={s.id}>{s.name} ({s.id}) — {s.class}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-outline uppercase block mb-1">Hình thức can thiệp</label>
+                <select 
+                  value={newLog.type}
+                  onChange={(e) => setNewLog({ ...newLog, type: e.target.value })}
+                  className="w-full p-2.5 rounded-xl bg-surface-container-low text-[13px] text-on-surface focus:outline-none"
+                >
+                  <option value="Gặp trực tiếp">Gặp trực tiếp (Văn phòng bộ môn)</option>
+                  <option value="Email nhắc nhở">Email cảnh báo & đôn đốc</option>
+                  <option value="Giới thiệu TA">Giới thiệu tham gia nhóm phụ đạo TA</option>
+                  <option value="Gia hạn nộp bài">Gia hạn thời gian nộp bài bù</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-outline uppercase block mb-1">Nội dung trao đổi & Hướng giải quyết</label>
+              <textarea 
+                rows="3"
+                value={newLog.note}
+                onChange={(e) => setNewLog({ ...newLog, note: e.target.value })}
+                placeholder="Nhập chi tiết nội dung trao đổi, khó khăn của sinh viên và hướng khắc phục..."
+                className="w-full p-3 rounded-xl bg-surface-container-low text-[13px] text-on-surface focus:outline-none resize-none"
+              ></textarea>
+            </div>
+
+            <div className="flex justify-end">
+              <button 
+                type="submit"
+                disabled={submittingLog}
+                className="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-[13px] hover:bg-primary-container transition-all shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                {submittingLog ? 'Đang lưu vào CSDL...' : 'Lưu vào Sổ Cố Vấn'}
+              </button>
+            </div>
+          </form>
+
+          {/* Past Logs Table */}
+          <div className="bg-surface-container-lowest p-5 rounded-2xl shadow-sm space-y-4">
+            <h3 className="text-[16px] font-bold text-primary">Lịch sử tư vấn & Can thiệp ({advisingLogs.length} bản ghi trong CSDL)</h3>
+            
+            {loadingLogs ? (
+              <div className="p-4 text-center text-outline text-[13px]">Đang tải dữ liệu sổ tư vấn...</div>
+            ) : (
+              <div className="space-y-3">
+                {advisingLogs.map(log => (
+                  <div key={log.id} className="p-4 rounded-xl bg-surface-container-low flex flex-col gap-2">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-[14px] text-primary">{log.studentName} ({log.studentId})</span>
+                        <span className="px-2 py-0.5 rounded text-[11px] bg-surface-container font-semibold text-secondary">
+                          {log.type}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-secondary-fixed text-secondary">
+                          {log.status || 'Đang hỗ trợ'}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-outline font-mono">{log.date}</span>
+                    </div>
+                    <p className="text-[13px] text-on-surface-variant leading-relaxed">
+                      {log.note}
+                    </p>
+                  </div>
+                ))}
+
+                {advisingLogs.length === 0 && (
+                  <div className="p-6 text-center text-outline text-[13px]">
+                    Chưa có buổi tư vấn nào được ghi nhận. Hãy tạo phiên tư vấn đầu tiên ở trên!
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -22,8 +22,12 @@ Hệ thống được thiết kế để hỗ trợ **Cố vấn học tập (Ac
 | **Ensemble Models** | XGBoost, scikit-learn Random Forest | Huấn luyện với cân bằng trọng số nhãn (`scale_pos_weight`, `class_weight`) |
 | **Explainable AI (XAI)** | SHAP (TreeSHAP) | Phân tích mức đóng góp (SHAP contribution) của từng đặc trưng |
 | **Pathway Engine** | Python Rule-based Knowledge Base | Sinh lộ trình học tập, checklist nhiệm vụ tuần và học liệu cứu vãn |
-| **Backend AI API** | FastAPI, Uvicorn, Pydantic | Cung cấp RESTful API `/predict`, `/benchmark`, `/courses` |
-| **Dashboard UI** | Streamlit, Plotly Express & Graph Objects | Giao diện trực quan hóa, biểu đồ SHAP, so sánh mô hình, tra cứu hàng loạt |
+| **Intervention Simulator** | What-If Simulation Engine | Mô phỏng hiệu quả can thiệp học vụ: tính toán mức độ suy giảm rủi ro Before vs After |
+| **Progress Tracker** | Dynamic Milestone Tracking | Theo dõi % hoàn thành nhiệm vụ và sinh phản hồi thích ứng từ Cố vấn |
+| **Dossier Generator** | HTML Print-Ready Engine | Xuất hồ sơ cảnh báo và cam kết can thiệp học vụ chuẩn A4 kèm chữ ký xác nhận |
+| **Backend AI API** | FastAPI, Uvicorn, Pydantic | RESTful API: `/predict`, `/simulate-intervention`, `/track-progress`, `/export-dossier` |
+| **Dashboard UI** | Streamlit, Plotly Graph Objects | Dashboard 5 Tab: Dự báo XAI, Lộ trình & Tiến độ, What-If Simulator, Đồ thị GNN, Tra cứu hàng loạt |
+
 
 ---
 

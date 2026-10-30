@@ -1,23 +1,56 @@
 # Python environment
 venv/
 env/
+.venv/
+*/venv/
+*/env/
+*/.venv/
 __pycache__/
+*/__pycache__/
 *.pyc
+*.pyo
 
 # PyTorch & Model Checkpoints
 *.pt
 *.pth
 *.ckpt
-
-# Data & Logs (tránh upload file dữ liệu dung lượng lớn)
-
-data/raw/*
-data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-*.log
+*.pkl
 models/*.pkl
 models/*.pt
-# IDE
+ai-service/models/*.pkl
+ai-service/models/*.pt
+
+# Node & Frontend
+node_modules/
+*/node_modules/
+dist/
+*/dist/
+.npm/
+.vite/
+
+# .NET / C#
+bin/
+*/bin/
+obj/
+*/obj/
+.vs/
+*.user
+*.suo
+
+# Data & Logs (tránh upload file dữ liệu dung lượng lớn >100MB)
+*.log
+data/raw/*
+data/processed/*
+ai-service/data/raw/*
+ai-service/data/processed/*
+*/data/raw/*
+*/data/processed/*
+!**/data/raw/.gitkeep
+!**/data/processed/.gitkeep
+
+# IDE & OS
 .vscode/
 .idea/
+.DS_Store
+Thumbs.db
+.gemini/
