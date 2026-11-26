@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-
-const API_BASE = "http://localhost:5000/api";
+import { API_BASE_URL } from '../services/api';
 
 export default function LoginView({ onLogin }) {
-  const [username, setUsername] = useState('SV2026101');
-  const [password, setPassword] = useState('123456');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -14,7 +13,7 @@ export default function LoginView({ onLogin }) {
     setLoading(true);
 
     try {
-      const res = await fetch(`${API_BASE}/auth/login`, {
+      const res = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: username.trim(), password })
@@ -67,12 +66,6 @@ export default function LoginView({ onLogin }) {
     }
   };
 
-  const handleSelectDemo = (u, p) => {
-    setUsername(u);
-    setPassword(p);
-    setError('');
-  };
-
   return (
     <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-6 relative overflow-hidden">
       {/* Subtle ambient blur accents */}
@@ -89,56 +82,6 @@ export default function LoginView({ onLogin }) {
           <p className="text-[13px] text-on-surface-variant">
             Hệ thống Cảnh báo Sớm Học vụ & Đề xuất Lộ trình Cá nhân hóa
           </p>
-        </div>
-
-        {/* Demo Fast Selector */}
-        <div className="space-y-2">
-          <div className="text-[11px] font-bold text-outline uppercase tracking-wider text-center">
-            Chọn nhanh tài khoản mẫu trải nghiệm (MSSV / MSNV):
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => handleSelectDemo('SV2026101', '123456')}
-              className={`p-2.5 rounded-xl text-center border transition-all cursor-pointer ${
-                username === 'SV2026101' || username === 'sv2026101'
-                  ? 'border-secondary bg-secondary-container/10 text-secondary font-bold ring-1 ring-secondary'
-                  : 'border-surface-container bg-surface-container-low text-on-surface hover:bg-surface-container'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[20px] block mb-0.5">school</span>
-              <span className="text-[11px] block font-semibold">Sinh viên</span>
-              <span className="text-[9px] text-outline block font-mono">SV2026101</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleSelectDemo('GV001', '123456')}
-              className={`p-2.5 rounded-xl text-center border transition-all cursor-pointer ${
-                username === 'GV001' || username === 'teacher1'
-                  ? 'border-primary bg-primary-fixed/40 text-primary font-bold ring-1 ring-primary'
-                  : 'border-surface-container bg-surface-container-low text-on-surface hover:bg-surface-container'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[20px] block mb-0.5">co_present</span>
-              <span className="text-[11px] block font-semibold">Giảng viên</span>
-              <span className="text-[9px] text-outline block font-mono">GV001</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleSelectDemo('admin', '123456')}
-              className={`p-2.5 rounded-xl text-center border transition-all cursor-pointer ${
-                username === 'admin'
-                  ? 'border-primary bg-primary-fixed/40 text-primary font-bold ring-1 ring-primary'
-                  : 'border-surface-container bg-surface-container-low text-on-surface hover:bg-surface-container'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[20px] block mb-0.5">admin_panel_settings</span>
-              <span className="text-[11px] block font-semibold">Admin</span>
-              <span className="text-[9px] text-outline block font-mono">admin</span>
-            </button>
-          </div>
         </div>
 
         {/* Error message */}
