@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 const API_BASE = "http://localhost:5000/api";
 
 export default function LoginView({ onLogin }) {
-  const [username, setUsername] = useState('student1');
+  const [username, setUsername] = useState('SV2026101');
   const [password, setPassword] = useState('123456');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -17,21 +17,25 @@ export default function LoginView({ onLogin }) {
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
+        body: JSON.stringify({ username: username.trim(), password })
       });
 
       if (res.ok) {
         const data = await res.json();
+        if (data.token) {
+          localStorage.setItem('token', data.token);
+        }
         onLogin(data.user);
       } else {
         const errData = await res.json().catch(() => ({}));
-        setError(errData.message || 'Tên đăng nhập hoặc mật khẩu không chính xác!');
+        setError(errData.message || 'Tài khoản (MSSV/MSNV) hoặc mật khẩu không chính xác!');
       }
     } catch {
       // Fallback offline mock login if server not reachable
-      if (username === 'student1' || username === 'sv2026101') {
+      const u = username.trim().toLowerCase();
+      if (u === 'student1' || u === 'sv2026101') {
         onLogin({
-          id: 4,
+          id: 5,
           username: 'sv2026101',
           fullName: 'Nguyễn Văn An',
           email: 'sv2026101@student.edu.vn',
@@ -39,7 +43,7 @@ export default function LoginView({ onLogin }) {
           studentId: 'SV2026101',
           className: 'CNTT-K18A'
         });
-      } else if (username === 'teacher1') {
+      } else if (u === 'teacher1' || u === 'gv001') {
         onLogin({
           id: 2,
           username: 'teacher1',
@@ -47,7 +51,7 @@ export default function LoginView({ onLogin }) {
           email: 'minh.td@university.edu.vn',
           role: 'teacher'
         });
-      } else if (username === 'admin') {
+      } else if (u === 'admin') {
         onLogin({
           id: 1,
           username: 'admin',
@@ -90,33 +94,35 @@ export default function LoginView({ onLogin }) {
         {/* Demo Fast Selector */}
         <div className="space-y-2">
           <div className="text-[11px] font-bold text-outline uppercase tracking-wider text-center">
-            Chọn nhanh tài khoản mẫu để trải nghiệm:
+            Chọn nhanh tài khoản mẫu trải nghiệm (MSSV / MSNV):
           </div>
           <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
-              onClick={() => handleSelectDemo('student1', '123456')}
+              onClick={() => handleSelectDemo('SV2026101', '123456')}
               className={`p-2.5 rounded-xl text-center border transition-all cursor-pointer ${
-                username === 'student1'
-                  ? 'border-secondary bg-secondary-container/10 text-secondary font-bold'
+                username === 'SV2026101' || username === 'sv2026101'
+                  ? 'border-secondary bg-secondary-container/10 text-secondary font-bold ring-1 ring-secondary'
                   : 'border-surface-container bg-surface-container-low text-on-surface hover:bg-surface-container'
               }`}
             >
               <span className="material-symbols-outlined text-[20px] block mb-0.5">school</span>
-              <span className="text-[11px]">Sinh viên</span>
+              <span className="text-[11px] block font-semibold">Sinh viên</span>
+              <span className="text-[9px] text-outline block font-mono">SV2026101</span>
             </button>
 
             <button
               type="button"
-              onClick={() => handleSelectDemo('teacher1', '123456')}
+              onClick={() => handleSelectDemo('GV001', '123456')}
               className={`p-2.5 rounded-xl text-center border transition-all cursor-pointer ${
-                username === 'teacher1'
-                  ? 'border-primary bg-primary-fixed/40 text-primary font-bold'
+                username === 'GV001' || username === 'teacher1'
+                  ? 'border-primary bg-primary-fixed/40 text-primary font-bold ring-1 ring-primary'
                   : 'border-surface-container bg-surface-container-low text-on-surface hover:bg-surface-container'
               }`}
             >
-              <span className="material-symbols-outlined text-[20px] block mb-0.5">person</span>
-              <span className="text-[11px]">Giảng viên</span>
+              <span className="material-symbols-outlined text-[20px] block mb-0.5">co_present</span>
+              <span className="text-[11px] block font-semibold">Giảng viên</span>
+              <span className="text-[9px] text-outline block font-mono">GV001</span>
             </button>
 
             <button
@@ -124,12 +130,13 @@ export default function LoginView({ onLogin }) {
               onClick={() => handleSelectDemo('admin', '123456')}
               className={`p-2.5 rounded-xl text-center border transition-all cursor-pointer ${
                 username === 'admin'
-                  ? 'border-primary bg-primary-fixed/40 text-primary font-bold'
+                  ? 'border-primary bg-primary-fixed/40 text-primary font-bold ring-1 ring-primary'
                   : 'border-surface-container bg-surface-container-low text-on-surface hover:bg-surface-container'
               }`}
             >
               <span className="material-symbols-outlined text-[20px] block mb-0.5">admin_panel_settings</span>
-              <span className="text-[11px]">Admin</span>
+              <span className="text-[11px] block font-semibold">Admin</span>
+              <span className="text-[9px] text-outline block font-mono">admin</span>
             </button>
           </div>
         </div>
@@ -145,15 +152,24 @@ export default function LoginView({ onLogin }) {
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="text-[12px] font-bold text-on-surface-variant block mb-1">Tên đăng nhập</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-[12px] font-bold text-on-surface-variant">Tài khoản (MSSV / MSNV)</label>
+              <span className="text-[10px] text-outline font-medium flex items-center gap-1">
+                <span className="material-symbols-outlined text-[12px] text-emerald-600">sync_alt</span>
+                Đồng bộ LMS
+              </span>
+            </div>
             <input
               type="text"
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="student1, teacher1 hoặc admin"
-              className="w-full h-11 px-4 rounded-xl bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
+              placeholder="Nhập MSSV (VD: SV2026101) hoặc MSNV (VD: GV001, admin)"
+              className="w-full h-11 px-4 rounded-xl bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-primary font-medium"
             />
+            <p className="text-[10.5px] text-outline mt-1 italic">
+              * Sinh viên đăng nhập bằng MSSV (VD: SV2026101), Cán bộ đăng nhập bằng MSNV (VD: GV001) hoặc email trường.
+            </p>
           </div>
 
           <div>

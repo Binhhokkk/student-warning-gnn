@@ -26,9 +26,15 @@ app = FastAPI(
     description="Backend AI Service cung cấp API dự đoán nguy cơ học vụ đa thuật toán (XGBoost, Random Forest), giải thích XAI (SHAP), phân tích batch cho cả lớp và đề xuất lộ trình học tập cá nhân hóa."
 )
 
+import os as _os
+_ALLOWED_ORIGINS = _os.environ.get(
+    "ALLOWED_ORIGINS",
+    "http://localhost:5173,http://localhost:3000,http://localhost:5000"
+).split(",")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_ALLOWED_ORIGINS if "PRODUCTION" in _os.environ else ["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -104,13 +110,19 @@ class DossierExportRequest(BaseModel):
 def health_check():
     """Kiểm tra sức khỏe hệ thống AI Service theo Bước 3"""
     is_ready = len(models) > 0
+    # Đọc benchmark để kiểm tra tính khả dụng
+    bench_available = len(benchmark_data) > 0
     return {
         "status": "healthy" if is_ready else "degraded",
         "service": "AI Academic Early Warning & Learning Pathway Service",
         "version": "3.5",
         "loaded_models": list(models.keys()),
+        "models_count": len(models),
+        "benchmark_available": bench_available,
         "supported_courses": list(COURSES_KNOWLEDGE_BASE.keys()),
-        "message": "AI Service sẵn sàng tiếp nhận yêu cầu phân tích nguy cơ học vụ."
+        "supported_algorithms": ["xgboost", "random_forest"],
+        "message": "AI Service sẵn sàng tiếp nhận yêu cầu phân tích nguy cơ học vụ." if is_ready else "⚠️ Không nạp được mô hình AI. Kiểm tra thư mục models/.",
+        "timestamp": __import__('datetime').datetime.utcnow().isoformat() + "Z"
     }
 
 @app.get("/", tags=["System"])
@@ -127,7 +139,7 @@ def get_courses():
 
 @app.get("/benchmark", tags=["AI Model"])
 def get_model_benchmark():
-    """Báo cáo so sánh hiệu năng các mô hình (XGBoost, Random Forest, GNN)"""
+    """Báo cáo so sánh hiệu năng các mô hình (XGBoost, Random Forest)"""
     if benchmark_data:
         return benchmark_data
     raise HTTPException(status_code=404, detail="Chưa có dữ liệu benchmark!")

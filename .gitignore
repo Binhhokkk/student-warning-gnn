@@ -17,8 +17,11 @@ __pycache__/
 *.pkl
 models/*.pkl
 models/*.pt
-ai-service/models/*.pkl
-ai-service/models/*.pt
+
+# Giữ lại các mô hình AI đã huấn luyện phục vụ deploy Web / Cloud
+!ai-service/models/*.pkl
+!ai-service/models/*.json
+!ai-service/models/.gitkeep
 
 # Node & Frontend
 node_modules/

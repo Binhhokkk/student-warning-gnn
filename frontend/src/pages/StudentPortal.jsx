@@ -700,7 +700,7 @@ export default function StudentPortal({ user, activeTab, onTabChange }) {
                 {/* Col 4: Model Confidence (3 cols) */}
                 <div className="lg:col-span-3 flex flex-col justify-between h-full p-4 bg-surface-container-lowest rounded-xl shadow-sm border border-surface-container">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] text-outline font-bold uppercase tracking-wider">Thuật toán XGBoost + GNN</span>
+                    <span className="text-[11px] text-outline font-bold uppercase tracking-wider">Thuật toán Học máy XGBoost</span>
                     <span className="material-symbols-outlined text-primary text-[20px]">psychology</span>
                   </div>
                   <div className="my-3 flex flex-col gap-1">

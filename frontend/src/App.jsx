@@ -41,10 +41,18 @@ export default function App() {
   const handleLogout = () => {
     setCurrentUser(null);
     localStorage.removeItem('user_session');
+    localStorage.removeItem('token');
   };
 
-  // Switch role directly from UI for seamless inspection
+  // Chỉ cho phép switch role trong môi trường development
+  const isDev = import.meta.env.DEV;
+
+  // Switch role — CHỈ DÙNG CHO DEMO/DEVELOPMENT. KHÔNG dùng cho production.
   const handleSwitchRole = (role) => {
+    if (import.meta.env.PROD) {
+      console.warn('[Security] Switch role bị vô hiệu hóa trong production.');
+      return;
+    }
     if (role === 'student') {
       const studentUser = {
         id: 4,
@@ -380,6 +388,7 @@ export default function App() {
           {/* Quick Role Switcher & System Indicators */}
           <div className="flex items-center gap-4">
             {/* Direct Switch Role Buttons (Extremely convenient for review/demo) */}
+            {isDev && (
             <div className="flex items-center bg-surface-container-low p-1 rounded-xl gap-1">
               <button
                 type="button"
@@ -415,6 +424,7 @@ export default function App() {
                 Admin
               </button>
             </div>
+            )}
 
             {/* LMS Sync status */}
             <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest shadow-xs text-[11px] text-on-surface-variant">

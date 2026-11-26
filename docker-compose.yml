@@ -1,0 +1,69 @@
+version: '3.8'
+
+services:
+  # 1. Cơ sở dữ liệu Microsoft SQL Server 2022
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: edutrack-sqlserver
+    restart: always
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourPassword2026!
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql/data
+    networks:
+      - edutrack-net
+
+  # 2. Dịch vụ AI suy luận nguy cơ học vụ (FastAPI / XGBoost / GNN)
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: edutrack-ai
+    restart: always
+    ports:
+      - "8000:8000"
+    networks:
+      - edutrack-net
+
+  # 3. Backend API (.NET 10 / ASP.NET Core)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: edutrack-backend
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=AcademicWarningDb;User Id=sa;Password=YourPassword2026!;TrustServerCertificate=True;MultipleActiveResultSets=true
+      - AIService__BaseUrl=http://ai-service:8000
+    depends_on:
+      - sqlserver
+      - ai-service
+    networks:
+      - edutrack-net
+
+  # 4. Giao diện người dùng Web (React / Vite / Nginx)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: edutrack-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - edutrack-net
+
+networks:
+  edutrack-net:
+    driver: bridge
+
+volumes:
+  mssql_data:

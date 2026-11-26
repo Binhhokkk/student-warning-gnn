@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using AcademicWarningApi.Data;
 using AcademicWarningApi.Models;
 using AcademicWarningApi.Services;
+using AcademicWarningApi.Helpers;
 using System.Security.Cryptography;
 using System.Text;
+using BCrypt.Net;
 using ClosedXML.Excel;
 using System.IO;
 
@@ -25,10 +27,7 @@ namespace AcademicWarningApi.Controllers
 
         private static string HashPassword(string password)
         {
-            using var sha = SHA256.Create();
-            var bytes = Encoding.UTF8.GetBytes(password);
-            var hash = sha.ComputeHash(bytes);
-            return BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
+            return BCrypt.Net.BCrypt.HashPassword(password, workFactor: 12);
         }
 
         // =========================================================================
@@ -120,6 +119,19 @@ namespace AcademicWarningApi.Controllers
                 return BadRequest(new { message = $"Tên đăng nhập '{dto.Username}' đã tồn tại trong hệ thống!" });
             }
 
+            var targetRoleName = string.IsNullOrWhiteSpace(dto.Role) ? "Student" : dto.Role.Trim();
+            bool isStudentFormat = cleanUsername.StartsWith("sv") || (!string.IsNullOrWhiteSpace(dto.StudentCode)) || (!string.IsNullOrWhiteSpace(dto.Email) && dto.Email.Contains("@student."));
+            bool isStaffFormat = cleanUsername.StartsWith("gv") || cleanUsername.StartsWith("teacher") || cleanUsername.StartsWith("nv") || cleanUsername == "admin" || (!string.IsNullOrWhiteSpace(dto.TeacherCode)) || (!string.IsNullOrWhiteSpace(dto.Email) && dto.Email.Contains("@university."));
+
+            if (isStudentFormat && (targetRoleName.Equals("Teacher", StringComparison.OrdinalIgnoreCase) || targetRoleName.Equals("Admin", StringComparison.OrdinalIgnoreCase)))
+            {
+                return BadRequest(new { message = "RÀNG BUỘC BẢO MẬT: Tài khoản mang định dạng MSSV không được gán vai trò Giảng viên hoặc Quản trị viên!" });
+            }
+            if (isStaffFormat && targetRoleName.Equals("Student", StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new { message = "RÀNG BUỘC BẢO MẬT: Tài khoản mang định dạng MSNV không được gán vai trò Sinh viên!" });
+            }
+
             // Tạo người dùng
             var user = new User
             {
@@ -134,7 +146,6 @@ namespace AcademicWarningApi.Controllers
             await _context.SaveChangesAsync();
 
             // Tìm vai trò
-            var targetRoleName = string.IsNullOrWhiteSpace(dto.Role) ? "Student" : dto.Role.Trim();
             var role = await _context.Roles.FirstOrDefaultAsync(r => r.RoleName.ToLower() == targetRoleName.ToLower())
                        ?? await _context.Roles.FirstOrDefaultAsync(r => r.RoleName == "Student");
 
@@ -168,6 +179,208 @@ namespace AcademicWarningApi.Controllers
 
             await _context.SaveChangesAsync();
             return Ok(new { status = "success", message = "Tạo tài khoản thành công!", userId = user.UserId });
+        }
+
+        /// <summary>
+        /// MOD02-F06: Tải về tệp Excel mẫu để tạo tài khoản hàng loạt
+        /// </summary>
+        [HttpGet("users/template-excel")]
+        public IActionResult DownloadUserTemplate()
+        {
+            using var workbook = new XLWorkbook();
+            var ws = workbook.Worksheets.Add("DanhSachTaiKhoan");
+
+            // Cột tiêu đề
+            string[] headers = { "Mã đăng nhập (MSSV/MSNV)", "Họ và tên", "Email", "Vai trò", "Chuyên ngành / Đơn vị", "Khóa học", "Mật khẩu" };
+            for (int col = 0; col < headers.Length; col++)
+            {
+                var cell = ws.Cell(1, col + 1);
+                cell.Value = headers[col];
+                cell.Style.Font.Bold = true;
+                cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#1B4D90");
+                cell.Style.Font.FontColor = XLColor.White;
+                cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            }
+
+            // Dữ liệu mẫu minh họa
+            object[][] sampleRows = {
+                new object[] { "SV2026110", "Nguyễn Hoàng Long", "long.nh@student.edu.vn", "Sinh viên", "Kỹ thuật Phần mềm", 2026, "123456" },
+                new object[] { "SV2026111", "Trần Thu Hà", "ha.tt@student.edu.vn", "Sinh viên", "Khoa học Máy tính", 2026, "" },
+                new object[] { "GV005", "TS. Vũ Văn Hùng", "hung.vv@university.edu.vn", "Giảng viên", "Khoa Công nghệ Thông tin", "", "123456" }
+            };
+
+            for (int r = 0; r < sampleRows.Length; r++)
+            {
+                for (int c = 0; c < sampleRows[r].Length; c++)
+                {
+                    ws.Cell(r + 2, c + 1).Value = sampleRows[r][c]?.ToString() ?? "";
+                }
+            }
+
+            ws.Columns().AdjustToContents(15.0, 40.0);
+
+            using var stream = new MemoryStream();
+            workbook.SaveAs(stream);
+            var content = stream.ToArray();
+            return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Mau_Nhap_Tai_Khoan_EduTrackAI.xlsx");
+        }
+
+        /// <summary>
+        /// MOD02-F07: Đọc file Excel (.xlsx / .xls) để tự động tạo tài khoản hàng loạt
+        /// </summary>
+        [HttpPost("users/import-excel")]
+        public async Task<IActionResult> ImportUsersFromExcel([FromForm] IFormFile? file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest(new { message = "Vui lòng chọn tệp Excel (.xlsx hoặc .xls) hợp lệ!" });
+
+            var ext = Path.GetExtension(file.FileName).ToLower();
+            if (ext != ".xlsx" && ext != ".xls")
+                return BadRequest(new { message = "Định dạng tệp không được hỗ trợ. Vui lòng tải lên tệp .xlsx hoặc .xls!" });
+
+            var roles = await _context.Roles.ToListAsync();
+            var existingUsernames = await _context.Users.Select(u => u.Username.ToLower()).ToListAsync();
+            var existingUsernamesSet = new HashSet<string>(existingUsernames);
+
+            var createdUsers = new List<object>();
+            var errorList = new List<object>();
+
+            using (var stream = file.OpenReadStream())
+            using (var workbook = new XLWorkbook(stream))
+            {
+                var ws = workbook.Worksheets.FirstOrDefault();
+                if (ws == null)
+                    return BadRequest(new { message = "Tệp Excel không chứa trang tính (sheet) nào!" });
+
+                var lastRow = ws.LastRowUsed()?.RowNumber() ?? 0;
+                if (lastRow < 2)
+                    return BadRequest(new { message = "Tệp Excel không có dữ liệu tài khoản (cần ít nhất 1 dòng dữ liệu sau dòng tiêu đề)!" });
+
+                for (int row = 2; row <= lastRow; row++)
+                {
+                    var usernameVal = ws.Cell(row, 1).GetString().Trim();
+                    var fullNameVal = ws.Cell(row, 2).GetString().Trim();
+                    var emailVal = ws.Cell(row, 3).GetString().Trim();
+                    var roleVal = ws.Cell(row, 4).GetString().Trim();
+                    var deptVal = ws.Cell(row, 5).GetString().Trim();
+                    var cohortStr = ws.Cell(row, 6).GetString().Trim();
+                    var pwdVal = ws.Cell(row, 7).GetString().Trim();
+
+                    // Bỏ qua dòng trống hoàn toàn
+                    if (string.IsNullOrWhiteSpace(usernameVal) && string.IsNullOrWhiteSpace(fullNameVal))
+                        continue;
+
+                    if (string.IsNullOrWhiteSpace(usernameVal) || string.IsNullOrWhiteSpace(fullNameVal))
+                    {
+                        errorList.Add(new { row, username = usernameVal, message = "Thiếu tên đăng nhập hoặc họ tên." });
+                        continue;
+                    }
+
+                    var cleanUsername = usernameVal.ToLower();
+
+                    if (existingUsernamesSet.Contains(cleanUsername))
+                    {
+                        errorList.Add(new { row, username = usernameVal, message = $"Tên đăng nhập '{usernameVal}' đã tồn tại trong hệ thống." });
+                        continue;
+                    }
+
+                    // Chuẩn hóa vai trò: "sinh viên", "giảng viên", "admin"
+                    string targetRoleName = "Student";
+                    var lowerRole = roleVal.ToLower();
+                    if (lowerRole.Contains("giảng viên") || lowerRole.Contains("teacher") || lowerRole.Contains("cố vấn") || lowerRole.Contains("gv"))
+                        targetRoleName = "Teacher";
+                    else if (lowerRole.Contains("admin") || lowerRole.Contains("quản trị"))
+                        targetRoleName = "Admin";
+                    else
+                        targetRoleName = "Student";
+
+                    // Kiểm tra ràng buộc bảo mật RBAC: MSSV vs MSNV
+                    bool isStudentFormat = cleanUsername.StartsWith("sv") || (!string.IsNullOrWhiteSpace(emailVal) && emailVal.Contains("@student."));
+                    bool isStaffFormat = cleanUsername.StartsWith("gv") || cleanUsername.StartsWith("teacher") || cleanUsername.StartsWith("nv") || cleanUsername == "admin" || (!string.IsNullOrWhiteSpace(emailVal) && emailVal.Contains("@university."));
+
+                    if (isStudentFormat && (targetRoleName == "Teacher" || targetRoleName == "Admin"))
+                    {
+                        errorList.Add(new { row, username = usernameVal, message = $"Ràng buộc bảo mật: Mã số sinh viên ({usernameVal}) không được phân làm Giảng viên hoặc Admin." });
+                        continue;
+                    }
+
+                    if (isStaffFormat && targetRoleName == "Student")
+                    {
+                        errorList.Add(new { row, username = usernameVal, message = $"Ràng buộc bảo mật: Mã số nhân viên ({usernameVal}) không được phân quyền sang Sinh viên." });
+                        continue;
+                    }
+
+                    int? cohort = null;
+                    if (int.TryParse(cohortStr, out int ch)) cohort = ch;
+                    else cohort = DateTime.UtcNow.Year;
+
+                    var finalPassword = string.IsNullOrWhiteSpace(pwdVal) ? "123456" : pwdVal;
+
+                    var newUser = new User
+                    {
+                        Username = cleanUsername,
+                        PasswordHash = HashPassword(finalPassword),
+                        FullName = fullNameVal,
+                        Email = string.IsNullOrWhiteSpace(emailVal) ? $"{cleanUsername}@student.edu.vn" : emailVal,
+                        IsActive = true,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    _context.Users.Add(newUser);
+                    await _context.SaveChangesAsync();
+
+                    var matchedRole = roles.FirstOrDefault(r => r.RoleName.Equals(targetRoleName, StringComparison.OrdinalIgnoreCase))
+                                      ?? roles.FirstOrDefault(r => r.RoleName == "Student");
+
+                    if (matchedRole != null)
+                    {
+                        _context.UserRoles.Add(new UserRole { UserId = newUser.UserId, RoleId = matchedRole.RoleId });
+                    }
+
+                    if (targetRoleName == "Student")
+                    {
+                        var sCode = usernameVal.ToUpper().StartsWith("SV") ? usernameVal.ToUpper() : $"SV{newUser.UserId:D6}";
+                        _context.Students.Add(new Student
+                        {
+                            UserId = newUser.UserId,
+                            StudentCode = sCode,
+                            Major = string.IsNullOrWhiteSpace(deptVal) ? "Công nghệ Thông tin" : deptVal,
+                            Cohort = cohort ?? DateTime.UtcNow.Year
+                        });
+                    }
+                    else if (targetRoleName == "Teacher")
+                    {
+                        var tCode = usernameVal.ToUpper().StartsWith("GV") ? usernameVal.ToUpper() : $"GV{newUser.UserId:D3}";
+                        _context.Teachers.Add(new Teacher
+                        {
+                            UserId = newUser.UserId,
+                            TeacherCode = tCode,
+                            Department = string.IsNullOrWhiteSpace(deptVal) ? "Khoa Công nghệ Thông tin" : deptVal
+                        });
+                    }
+
+                    await _context.SaveChangesAsync();
+                    existingUsernamesSet.Add(cleanUsername);
+
+                    createdUsers.Add(new
+                    {
+                        userId = newUser.UserId,
+                        username = newUser.Username,
+                        fullName = newUser.FullName,
+                        role = targetRoleName,
+                        email = newUser.Email
+                    });
+                }
+            }
+
+            return Ok(new
+            {
+                status = "success",
+                message = $"Đã xử lý xong file Excel: Tạo thành công {createdUsers.Count} tài khoản, {errorList.Count} dòng bị bỏ qua hoặc lỗi.",
+                totalCreated = createdUsers.Count,
+                totalErrors = errorList.Count,
+                createdUsers,
+                errors = errorList
+            });
         }
 
         public record UpdateUserDto(string FullName, string? Email, string? Major, string? Department);
@@ -227,22 +440,190 @@ namespace AcademicWarningApi.Controllers
         public record ChangeRoleDto(string RoleName);
 
         /// <summary>
-        /// MOD02-F05: Gán lại vai trò người dùng
+        /// MOD02-F05: Gán lại vai trò người dùng kèm kiểm tra ràng buộc nghiêm ngặt giữa MSSV và MSNV
         /// </summary>
         [HttpPut("users/{userId}/role")]
         public async Task<IActionResult> AssignRole(int userId, [FromBody] ChangeRoleDto dto)
         {
-            var user = await _context.Users.Include(u => u.UserRoles).FirstOrDefaultAsync(u => u.UserId == userId);
+            var user = await _context.Users
+                .Include(u => u.UserRoles)
+                .Include(u => u.Teacher)
+                .Include(u => u.Student)
+                .FirstOrDefaultAsync(u => u.UserId == userId);
             if (user == null) return NotFound(new { message = "Không tìm thấy người dùng!" });
 
             var role = await _context.Roles.FirstOrDefaultAsync(r => r.RoleName.ToLower() == dto.RoleName.Trim().ToLower());
             if (role == null) return BadRequest(new { message = $"Vai trò '{dto.RoleName}' không hợp lệ!" });
 
+            var targetRole = role.RoleName;
+
+            // RÀNG BUỘC BẢO MẬT PHÂN QUYỀN (RBAC BOUNDARY CONSTRAINTS):
+            // 1. Kiểm tra tài khoản sinh viên (MSSV)
+            bool isStudentAccount = user.Student != null || 
+                                    user.Username.StartsWith("sv", StringComparison.OrdinalIgnoreCase) ||
+                                    (!string.IsNullOrEmpty(user.Email) && user.Email.Contains("@student.", StringComparison.OrdinalIgnoreCase));
+
+            if (isStudentAccount && (targetRole.Equals("Teacher", StringComparison.OrdinalIgnoreCase) || targetRole.Equals("Admin", StringComparison.OrdinalIgnoreCase)))
+            {
+                var mssv = user.Student?.StudentCode ?? user.Username;
+                return BadRequest(new 
+                { 
+                    status = "error",
+                    code = "RESTRICT_STUDENT_ROLE_CHANGE",
+                    message = $"RÀNG BUỘC BẢO MẬT HỆ THỐNG: Tài khoản mang Mã Số Sinh Viên ({mssv}) không được phép phân quyền sang Giảng viên hoặc Quản trị viên! Vui lòng chọn tính năng 'Tạo tài khoản Giảng viên độc lập' nếu sinh viên này tham gia công tác trợ giảng." 
+                });
+            }
+
+            // 2. Kiểm tra tài khoản cán bộ / nhân viên / giảng viên (MSNV)
+            bool isStaffAccount = user.Teacher != null ||
+                                  user.Username.StartsWith("gv", StringComparison.OrdinalIgnoreCase) ||
+                                  user.Username.StartsWith("teacher", StringComparison.OrdinalIgnoreCase) ||
+                                  user.Username.StartsWith("nv", StringComparison.OrdinalIgnoreCase) ||
+                                  user.Username.Equals("admin", StringComparison.OrdinalIgnoreCase) ||
+                                  (!string.IsNullOrEmpty(user.Email) && user.Email.Contains("@university.", StringComparison.OrdinalIgnoreCase));
+
+            if (isStaffAccount && targetRole.Equals("Student", StringComparison.OrdinalIgnoreCase))
+            {
+                var msnv = user.Teacher?.TeacherCode ?? user.Username;
+                return BadRequest(new 
+                { 
+                    status = "error",
+                    code = "RESTRICT_STAFF_ROLE_CHANGE",
+                    message = $"RÀNG BUỘC BẢO MẬT HỆ THỐNG: Tài khoản mang Mã Số Nhân Viên / Giảng Viên ({msnv}) không được phép phân quyền sang Sinh viên!" 
+                });
+            }
+
             _context.UserRoles.RemoveRange(user.UserRoles);
             _context.UserRoles.Add(new UserRole { UserId = user.UserId, RoleId = role.RoleId });
 
+            // Tự động bảo đảm hồ sơ tương ứng theo vai trò mới
+            if (role.RoleName.Equals("Teacher", StringComparison.OrdinalIgnoreCase))
+            {
+                if (user.Teacher == null)
+                {
+                    _context.Teachers.Add(new Teacher
+                    {
+                        UserId = user.UserId,
+                        TeacherCode = $"GV{user.UserId:D3}",
+                        Department = "Khoa Công nghệ Thông tin"
+                    });
+                }
+            }
+            else if (role.RoleName.Equals("Student", StringComparison.OrdinalIgnoreCase))
+            {
+                if (user.Student == null)
+                {
+                    _context.Students.Add(new Student
+                    {
+                        UserId = user.UserId,
+                        StudentCode = $"SV{DateTime.UtcNow.Year}{user.UserId:D3}",
+                        Major = "Công nghệ Thông tin",
+                        Cohort = DateTime.UtcNow.Year
+                    });
+                }
+            }
+
             await _context.SaveChangesAsync();
-            return Ok(new { status = "success", message = $"Đã cập nhật vai trò thành công sang '{role.RoleName}'!" });
+            return Ok(new 
+            { 
+                status = "success", 
+                message = $"Đã cập nhật vai trò thành công sang '{role.RoleName}'!",
+                userId = user.UserId,
+                role = role.RoleName
+            });
+        }
+
+        public class CreateSeparateAccountDto
+        {
+            public string? CustomUsername { get; set; }
+            public string? Department { get; set; }
+        }
+
+        /// <summary>
+        /// MOD02-F06: Áp dụng Giải pháp 2 - Tạo tài khoản công tác giảng dạy độc lập (Separation of Accounts)
+        /// Giữ nguyên tài khoản sinh viên cá nhân để theo dõi học tập, cấp tài khoản giảng viên riêng biệt cho công tác giảng dạy.
+        /// </summary>
+        [HttpPost("users/{userId}/create-faculty-account")]
+        public async Task<IActionResult> CreateSeparateFacultyAccount(int userId, [FromBody] CreateSeparateAccountDto? dto)
+        {
+            var user = await _context.Users
+                .Include(u => u.Student)
+                .FirstOrDefaultAsync(u => u.UserId == userId);
+            if (user == null) return NotFound(new { message = "Không tìm thấy người dùng!" });
+
+            // 1. Sinh username giảng viên công vụ độc lập
+            string newUsername = dto?.CustomUsername?.Trim().ToLower() ?? "";
+            if (string.IsNullOrWhiteSpace(newUsername))
+            {
+                newUsername = $"gv_{user.Username.ToLower()}";
+            }
+
+            // Kiểm tra trùng lặp username
+            if (await _context.Users.AnyAsync(u => u.Username.ToLower() == newUsername))
+            {
+                newUsername = $"{newUsername}_{DateTime.UtcNow.Millisecond}";
+            }
+
+            var teacherRole = await _context.Roles.FirstOrDefaultAsync(r => r.RoleName.ToLower() == "teacher")
+                              ?? await _context.Roles.FirstOrDefaultAsync(r => r.RoleId == 2);
+            if (teacherRole == null) return BadRequest(new { message = "Không tìm thấy vai trò Giảng viên trong hệ thống!" });
+
+            // 2. Email công vụ giảng viên theo chuẩn @university.edu.vn
+            string teacherEmail = $"{newUsername}@university.edu.vn";
+
+            var newFacultyUser = new User
+            {
+                Username = newUsername,
+                PasswordHash = PasswordHelper.HashPassword("Password123!"),
+                FullName = $"{user.FullName} (Giảng viên / TA)",
+                Email = teacherEmail,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Users.Add(newFacultyUser);
+            await _context.SaveChangesAsync();
+
+            _context.UserRoles.Add(new UserRole
+            {
+                UserId = newFacultyUser.UserId,
+                RoleId = teacherRole.RoleId
+            });
+
+            _context.Teachers.Add(new Teacher
+            {
+                UserId = newFacultyUser.UserId,
+                TeacherCode = $"GV{newFacultyUser.UserId:D3}",
+                Department = dto?.Department ?? "Khoa Công nghệ Thông tin"
+            });
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                status = "success",
+                message = $"Đã tạo thành công tài khoản Giảng viên độc lập cho '{user.FullName}' theo nguyên tắc Tách biệt tài khoản (Separation of Accounts)!",
+                originalAccount = new 
+                { 
+                    userId = user.UserId, 
+                    username = user.Username, 
+                    fullName = user.FullName,
+                    email = user.Email,
+                    role = "Student",
+                    note = "Tài khoản sinh viên được giữ nguyên để theo dõi số liệu học tập và cảnh báo cá nhân" 
+                },
+                newFacultyAccount = new
+                {
+                    userId = newFacultyUser.UserId,
+                    username = newFacultyUser.Username,
+                    fullName = newFacultyUser.FullName,
+                    email = newFacultyUser.Email,
+                    role = "Teacher",
+                    teacherCode = $"GV{newFacultyUser.UserId:D3}",
+                    defaultPassword = "Password123!",
+                    note = "Tài khoản giảng dạy/trợ giảng độc lập dùng để quản lý lớp học và ghi sổ tư vấn"
+                }
+            });
         }
 
         // =========================================================================
@@ -273,10 +654,22 @@ namespace AcademicWarningApi.Controllers
             return Ok(new { total = courses.Count, courses });
         }
 
-        public record CreateCourseDto(string CourseCode, string CourseName, int Credits, string? Description);
+        public record CreateCourseDto(
+            string CourseCode, 
+            string CourseName, 
+            int Credits, 
+            string? Description,
+            bool OpenOffering = false,
+            string? ClassCode = null,
+            string? ClassName = null,
+            string? TeacherIdentifier = null,
+            string? Semester = "Học kỳ 2",
+            string? AcademicYear = "2024-2025",
+            List<string>? StudentCodes = null
+        );
 
         /// <summary>
-        /// MOD03-F01: Tạo mới học phần
+        /// MOD03-F01: Tạo mới học phần (hỗ trợ mở lớp, chọn giảng viên và ghi danh sinh viên ngay)
         /// </summary>
         [HttpPost("courses")]
         public async Task<IActionResult> CreateCourse([FromBody] CreateCourseDto dto)
@@ -302,7 +695,109 @@ namespace AcademicWarningApi.Controllers
 
             _context.Courses.Add(course);
             await _context.SaveChangesAsync();
-            return Ok(new { status = "success", message = "Thêm học phần thành công!", courseId = course.CourseId });
+
+            CourseOffering? offering = null;
+            int enrolledCount = 0;
+
+            if (dto.OpenOffering && !string.IsNullOrWhiteSpace(dto.ClassCode))
+            {
+                var cleanClassCode = dto.ClassCode.Trim().ToUpper();
+                var cl = await _context.Classes.FirstOrDefaultAsync(c => c.ClassCode == cleanClassCode);
+                if (cl == null)
+                {
+                    cl = new Class
+                    {
+                        ClassCode = cleanClassCode,
+                        ClassName = !string.IsNullOrWhiteSpace(dto.ClassName) ? dto.ClassName.Trim() : $"Lớp {cleanClassCode}",
+                        Cohort = 2026
+                    };
+                    _context.Classes.Add(cl);
+                    await _context.SaveChangesAsync();
+                }
+
+                Teacher? teacher = null;
+                if (!string.IsNullOrWhiteSpace(dto.TeacherIdentifier))
+                {
+                    var cleanTeacher = dto.TeacherIdentifier.Trim().ToLower();
+                    teacher = await _context.Teachers.Include(t => t.User)
+                        .FirstOrDefaultAsync(t => (t.User != null && t.User.Username.ToLower() == cleanTeacher)
+                                               || t.TeacherCode.ToLower() == cleanTeacher
+                                               || t.TeacherId.ToString() == cleanTeacher);
+                }
+
+                if (teacher == null)
+                {
+                    teacher = await _context.Teachers.FirstOrDefaultAsync();
+                }
+
+                if (teacher != null)
+                {
+                    offering = new CourseOffering
+                    {
+                        CourseId = course.CourseId,
+                        ClassId = cl.ClassId,
+                        TeacherId = teacher.TeacherId,
+                        Semester = !string.IsNullOrWhiteSpace(dto.Semester) ? dto.Semester.Trim() : "Học kỳ 2",
+                        AcademicYear = !string.IsNullOrWhiteSpace(dto.AcademicYear) ? dto.AcademicYear.Trim() : "2024-2025"
+                    };
+                    _context.CourseOfferings.Add(offering);
+                    await _context.SaveChangesAsync();
+
+                    if (dto.StudentCodes != null && dto.StudentCodes.Count > 0)
+                    {
+                        var cleanStudentCodes = dto.StudentCodes
+                            .Where(s => !string.IsNullOrWhiteSpace(s))
+                            .Select(s => s.Trim().ToLower())
+                            .Distinct()
+                            .ToList();
+
+                        var students = await _context.Students
+                            .Where(s => cleanStudentCodes.Contains(s.StudentCode.ToLower()))
+                            .ToListAsync();
+
+                        foreach (var s in students)
+                        {
+                            var enrollment = new Enrollment
+                            {
+                                OfferingId = offering.OfferingId,
+                                StudentId = s.StudentId,
+                                EnrollmentDate = DateTime.UtcNow
+                            };
+                            _context.Enrollments.Add(enrollment);
+                            await _context.SaveChangesAsync();
+
+                            var record = new LearningRecord
+                            {
+                                EnrollmentId = enrollment.EnrollmentId,
+                                AttendanceRate = 95.0,
+                                QuizAvg = 8.0,
+                                AssignmentCompletion = 90.0,
+                                MissingAssignment = 0,
+                                LMSLoginCount = 20,
+                                LMSActiveDays = 12,
+                                RecordedAt = DateTime.UtcNow
+                            };
+                            _context.LearningRecords.Add(record);
+                            enrolledCount++;
+                        }
+                        await _context.SaveChangesAsync();
+                    }
+                }
+            }
+
+            var msg = $"Thêm học phần '{course.CourseName}' thành công!";
+            if (offering != null)
+            {
+                msg += $" Đã mở lớp {dto.ClassCode.Trim().ToUpper()} và ghi danh {enrolledCount} sinh viên.";
+            }
+
+            return Ok(new { 
+                status = "success", 
+                message = msg, 
+                courseId = course.CourseId,
+                offeringId = offering?.OfferingId,
+                enrolledCount = enrolledCount
+            });
         }
 
         /// <summary>
@@ -320,6 +815,244 @@ namespace AcademicWarningApi.Controllers
 
             await _context.SaveChangesAsync();
             return Ok(new { status = "success", message = "Cập nhật học phần thành công!" });
+        }
+
+        /// <summary>
+        /// MOD03-F04: Xem thông tin chi tiết học phần, danh sách đợt mở lớp và danh sách sinh viên đăng ký
+        /// </summary>
+        [HttpGet("courses/{courseCode}/details")]
+        public async Task<IActionResult> GetCourseDetails(string courseCode)
+        {
+            var cleanCode = courseCode.Trim().ToLower();
+            var course = await _context.Courses
+                .FirstOrDefaultAsync(c => c.CourseCode.ToLower() == cleanCode || c.CourseId.ToString() == cleanCode);
+
+            if (course == null)
+            {
+                return NotFound(new { message = $"Không tìm thấy học phần '{courseCode}'!" });
+            }
+
+            // 1. Danh sách các đợt mở lớp (CourseOfferings)
+            var offerings = await (from o in _context.CourseOfferings
+                                   join cl in _context.Classes on o.ClassId equals cl.ClassId
+                                   join t in _context.Teachers on o.TeacherId equals t.TeacherId
+                                   join tu in _context.Users on t.UserId equals tu.UserId
+                                   where o.CourseId == course.CourseId
+                                   select new
+                                   {
+                                       offeringId = o.OfferingId,
+                                       classId = cl.ClassId,
+                                       classCode = cl.ClassCode,
+                                       className = cl.ClassName,
+                                       teacherId = t.TeacherId,
+                                       teacherCode = t.TeacherCode,
+                                       teacherName = tu.FullName,
+                                       teacherEmail = tu.Email,
+                                       semester = o.Semester,
+                                       academicYear = o.AcademicYear,
+                                       enrolledCount = _context.Enrollments.Count(e => e.OfferingId == o.OfferingId)
+                                   }).ToListAsync();
+
+            // 2. Danh sách sinh viên đăng ký học phần (Enrollments)
+            var rawStudents = await (from e in _context.Enrollments
+                                     join o in _context.CourseOfferings on e.OfferingId equals o.OfferingId
+                                     join cl in _context.Classes on o.ClassId equals cl.ClassId
+                                     join s in _context.Students on e.StudentId equals s.StudentId
+                                     join u in _context.Users on s.UserId equals u.UserId
+                                     where o.CourseId == course.CourseId
+                                     select new
+                                     {
+                                         e.EnrollmentId,
+                                         o.OfferingId,
+                                         cl.ClassCode,
+                                         cl.ClassName,
+                                         s.StudentId,
+                                         s.StudentCode,
+                                         u.FullName,
+                                         u.Email,
+                                         s.Major,
+                                         s.Cohort,
+                                         e.EnrollmentDate,
+                                         e.FinalScore,
+                                         Record = _context.LearningRecords
+                                                    .Where(r => r.EnrollmentId == e.EnrollmentId)
+                                                    .OrderByDescending(r => r.RecordedAt)
+                                                    .FirstOrDefault(),
+                                         Assessment = _context.RiskAssessments
+                                                        .Where(ra => ra.EnrollmentId == e.EnrollmentId)
+                                                        .OrderByDescending(ra => ra.AssessedAt)
+                                                        .FirstOrDefault()
+                                     }).ToListAsync();
+
+            var students = new List<object>();
+            int highRiskCount = 0;
+            int mediumRiskCount = 0;
+            int lowRiskCount = 0;
+
+            // Đồng bộ mô hình dự báo AI XGBoost thống nhất với Teacher Portal
+            foreach (var s in rawStudents)
+            {
+                double clicks = s.Record != null ? s.Record.LMSLoginCount * 4.0 : 40.0;
+                double days = s.Record?.LMSActiveDays ?? 15.0;
+                double mean = days > 0 ? clicks / days : 5.0;
+                double score = s.Record != null ? s.Record.QuizAvg * 10.0 : 65.0;
+                double assess = s.Record != null ? (5 - s.Record.MissingAssignment) : 3.0;
+
+                string level = "Thấp";
+                double riskPercent = 20.0;
+
+                var req = new
+                {
+                    student_id = s.StudentCode,
+                    student_name = s.FullName,
+                    course_code = course.CourseCode,
+                    algorithm = "xgboost",
+                    total_clicks = clicks,
+                    mean_clicks = mean,
+                    active_days = days,
+                    avg_score = score,
+                    assessments_completed = assess
+                };
+
+                try
+                {
+                    var aiRes = await _aiClient.PredictRiskAsync(req);
+                    var root = aiRes.RootElement;
+                    level = root.TryGetProperty("risk_level", out var rl) ? rl.GetString() ?? "Thấp" : "Thấp";
+                    if (root.TryGetProperty("risk_percentage", out var rp) && !string.IsNullOrEmpty(rp.GetString()))
+                    {
+                        var cleanStr = rp.GetString()!.Replace("%", "").Trim();
+                        if (double.TryParse(cleanStr, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+                        {
+                            riskPercent = parsed;
+                        }
+                    }
+                    else if (root.TryGetProperty("risk_score", out var rs))
+                    {
+                        riskPercent = Math.Round(rs.GetDouble() * 100, 1);
+                    }
+                }
+                catch
+                {
+                    // Fallback theo rule học tập tương tự AI Service nếu service bận
+                    if (s.Assessment != null)
+                    {
+                        level = s.Assessment.RiskLevel;
+                        riskPercent = Math.Round(s.Assessment.RiskProbability * 100, 1);
+                    }
+                    else if (s.Record != null)
+                    {
+                        if (s.Record.AttendanceRate < 70 || s.Record.MissingAssignment >= 3)
+                        {
+                            level = "Cao";
+                            riskPercent = 95.0;
+                        }
+                        else if (s.Record.AttendanceRate < 85 || s.Record.MissingAssignment >= 1)
+                        {
+                            level = "Trung bình";
+                            riskPercent = 55.0;
+                        }
+                        else
+                        {
+                            level = "Thấp";
+                            riskPercent = 20.0;
+                        }
+                    }
+                }
+
+                if (level.Equals("Cao", StringComparison.OrdinalIgnoreCase) || level.Equals("High", StringComparison.OrdinalIgnoreCase))
+                    highRiskCount++;
+                else if (level.Equals("Trung bình", StringComparison.OrdinalIgnoreCase) || level.Equals("Medium", StringComparison.OrdinalIgnoreCase))
+                    mediumRiskCount++;
+                else
+                    lowRiskCount++;
+
+                students.Add(new
+                {
+                    enrollmentId = s.EnrollmentId,
+                    offeringId = s.OfferingId,
+                    classCode = s.ClassCode,
+                    className = s.ClassName,
+                    studentId = s.StudentId,
+                    studentCode = s.StudentCode,
+                    fullName = s.FullName,
+                    email = s.Email,
+                    major = s.Major ?? "Công nghệ Thông tin",
+                    cohort = s.Cohort,
+                    enrollmentDate = s.EnrollmentDate.ToString("dd/MM/yyyy"),
+                    finalScore = s.FinalScore,
+                    attendanceRate = s.Record?.AttendanceRate ?? 100.0,
+                    quizAvg = s.Record != null ? Math.Round(s.Record.QuizAvg, 1) : 7.0,
+                    missingAssignment = s.Record?.MissingAssignment ?? 0,
+                    riskLevel = level,
+                    riskProbability = Math.Round(riskPercent, 1)
+                });
+            }
+
+            int uniqueStudentCount = rawStudents.Select(s => s.StudentId).Distinct().Count();
+
+            return Ok(new
+            {
+                course = new
+                {
+                    courseId = course.CourseCode,
+                    courseName = course.CourseName,
+                    credits = course.Credits,
+                    department = "Khoa Công nghệ Thông tin",
+                    description = course.Description,
+                    offeringsCount = offerings.Count,
+                    enrolledCount = students.Count,
+                    uniqueStudentCount,
+                    highRiskCount,
+                    mediumRiskCount,
+                    lowRiskCount
+                },
+                offerings,
+                students
+            });
+        }
+
+        /// <summary>
+        /// Danh sách giảng viên phục vụ phân công và mở lớp
+        /// </summary>
+        [HttpGet("teachers")]
+        public async Task<IActionResult> GetTeachers()
+        {
+            var teachers = await (from t in _context.Teachers
+                                  join u in _context.Users on t.UserId equals u.UserId
+                                  select new
+                                  {
+                                      teacherId = t.TeacherId,
+                                      teacherCode = t.TeacherCode,
+                                      username = u.Username,
+                                      fullName = u.FullName,
+                                      email = u.Email,
+                                      department = t.Department
+                                  }).OrderBy(t => t.teacherCode).ToListAsync();
+
+            return Ok(new { total = teachers.Count, teachers });
+        }
+
+        /// <summary>
+        /// Danh sách sinh viên phục vụ ghi danh học phần
+        /// </summary>
+        [HttpGet("students")]
+        public async Task<IActionResult> GetStudents()
+        {
+            var students = await (from s in _context.Students
+                                  join u in _context.Users on s.UserId equals u.UserId
+                                  select new
+                                  {
+                                      studentId = s.StudentId,
+                                      studentCode = s.StudentCode,
+                                      username = u.Username,
+                                      fullName = u.FullName,
+                                      email = u.Email,
+                                      major = s.Major,
+                                      cohort = s.Cohort
+                                  }).OrderBy(s => s.studentCode).ToListAsync();
+
+            return Ok(new { total = students.Count, students });
         }
 
         /// <summary>

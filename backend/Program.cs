@@ -4,6 +4,9 @@ using AcademicWarningApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+using AcademicWarningApi.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,15 +16,19 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AcademicDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-// 2. Cấu hình HttpClient gọi AI Service (Python FastAPI)
-builder.Services.AddHttpClient<IAIServiceClient, AIServiceClient>();
+// 2. HttpClient gọi AI Service — có Timeout 30s
+builder.Services.AddHttpClient<IAIServiceClient, AIServiceClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+    client.BaseAddress = new Uri(builder.Configuration.GetValue<string>("AIService:BaseUrl") ?? "http://127.0.0.1:8000");
+});
 
-// 3. Cấu hình CORS cho React Frontend
+// 3. Cấu hình CORS cho React Frontend (hỗ trợ cả Localhost và Web Vercel/Netlify)
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
     {
-        policy.AllowAnyOrigin()
+        policy.SetIsOriginAllowed(_ => true)
               .AllowAnyMethod()
               .AllowAnyHeader();
     });
@@ -55,12 +62,43 @@ builder.Services.AddAuthentication(options =>
 });
 builder.Services.AddAuthorization();
 
+// 5. Rate Limiting — Chống brute-force login (10 req/minute per IP)
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddFixedWindowLimiter("login_policy", limiterOptions =>
+    {
+        limiterOptions.PermitLimit = 10;
+        limiterOptions.Window = TimeSpan.FromMinutes(1);
+        limiterOptions.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiterOptions.QueueLimit = 2;
+    });
+    options.RejectionStatusCode = 429;
+});
+
+// 6. Đăng ký Repository vào DI Container
+builder.Services.AddScoped<IAcademicRepository, AcademicRepository>();
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+// Tự động kiểm tra và áp dụng EF Core Migrations khi ứng dụng khởi động
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AcademicDbContext>();
+    try
+    {
+        db.Database.Migrate();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Không thể tự động áp dụng migration khi khởi động: {Message}", ex.Message);
+    }
+}
+
 app.UseCors("AllowAll");
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
 {
