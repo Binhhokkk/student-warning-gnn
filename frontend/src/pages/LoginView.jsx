@@ -103,12 +103,9 @@ export default function LoginView({ onLogin }) {
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Nhập MSSV (VD: SV2026101) hoặc MSNV (VD: GV001, admin)"
+              placeholder="Nhập MSSV hoặc MSNV"
               className="w-full h-11 px-4 rounded-xl bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-primary font-medium"
             />
-            <p className="text-[10.5px] text-outline mt-1 italic">
-              * Sinh viên đăng nhập bằng MSSV (VD: SV2026101), Cán bộ đăng nhập bằng MSNV (VD: GV001) hoặc email trường.
-            </p>
           </div>
 
           <div>
@@ -138,11 +135,6 @@ export default function LoginView({ onLogin }) {
             )}
           </button>
         </form>
-
-        {/* Footer info */}
-        <div className="pt-2 text-center text-[11px] text-outline">
-          Đại học Bách Khoa • Viện Công nghệ Thông tin & Truyền thông
-        </div>
       </div>
     </div>
   );
