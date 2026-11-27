@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { changePasswordApi } from './services/api';
+import React, { useState, useEffect } from 'react';
+import { changePasswordApi, fetchStudentNotifications } from './services/api';
 import LoginView from './pages/LoginView';
 import StudentPortal from './pages/StudentPortal';
 import TeacherPortal from './pages/TeacherPortal';
@@ -23,6 +23,18 @@ export default function App() {
   const [studentTab, setStudentTab] = useState('overview');
   const [teacherTab, setTeacherTab] = useState('dashboard');
   const [adminTab, setAdminTab] = useState('accounts');
+
+  // Dynamic unread notifications count for student
+  const [studentUnreadCount, setStudentUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (currentUser?.role === 'student') {
+      const username = currentUser.username || currentUser.studentId || 'sv2026101';
+      fetchStudentNotifications(username, true)
+        .then(res => setStudentUnreadCount(res.unreadCount || 0))
+        .catch(() => setStudentUnreadCount(0));
+    }
+  }, [currentUser]);
 
   // Change Password Modal State (MOD01 / MOD02)
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -210,7 +222,11 @@ export default function App() {
                     <span className="material-symbols-outlined text-[20px]">notifications_active</span>
                     <span className="text-[14px]">Thông báo & Lịch sử</span>
                   </div>
-                  <span className="px-2 py-0.5 text-[10px] rounded-full bg-error-container text-on-error-container font-bold">3 mới</span>
+                  {studentUnreadCount > 0 && (
+                    <span className="px-2 py-0.5 text-[10px] rounded-full bg-error-container text-on-error-container font-bold">
+                      {studentUnreadCount} mới
+                    </span>
+                  )}
                 </button>
               </>
             )}
@@ -436,6 +452,8 @@ export default function App() {
               user={currentUser} 
               activeTab={studentTab} 
               onTabChange={setStudentTab} 
+              unreadNotifCount={studentUnreadCount}
+              onUnreadCountChange={setStudentUnreadCount}
             />
           )}
 

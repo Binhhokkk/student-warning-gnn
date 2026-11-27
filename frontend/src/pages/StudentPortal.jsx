@@ -10,7 +10,13 @@ import {
   fetchAdvisingLogs 
 } from '../services/api';
 
-export default function StudentPortal({ user, activeTab, onTabChange }) {
+export default function StudentPortal({ 
+  user, 
+  activeTab, 
+  onTabChange,
+  unreadNotifCount: propUnreadCount,
+  onUnreadCountChange
+}) {
   const [loading, setLoading] = useState(false);
   const [courseFilter, setCourseFilter] = useState('all');
   const [selectedCourseId, setSelectedCourseId] = useState('IT3011');
@@ -25,7 +31,22 @@ export default function StudentPortal({ user, activeTab, onTabChange }) {
 
   // Notifications & Support Records for 2.4 History
   const [notifications, setNotifications] = useState([]);
-  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+  const [unreadNotifCount, setLocalUnreadNotifCount] = useState(propUnreadCount ?? 0);
+
+  const updateUnreadCount = (valOrFn) => {
+    setLocalUnreadNotifCount(prev => {
+      const nextVal = typeof valOrFn === 'function' ? valOrFn(prev) : valOrFn;
+      if (onUnreadCountChange) onUnreadCountChange(nextVal);
+      return nextVal;
+    });
+  };
+
+  useEffect(() => {
+    if (propUnreadCount !== undefined) {
+      setLocalUnreadNotifCount(propUnreadCount);
+    }
+  }, [propUnreadCount]);
+
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const [advisingLogs, setAdvisingLogs] = useState([]);
 
@@ -113,7 +134,7 @@ export default function StudentPortal({ user, activeTab, onTabChange }) {
         fetchAdvisingLogs(studentId).catch(() => [])
       ]);
       setNotifications(notifData.notifications || []);
-      setUnreadNotifCount(notifData.unreadCount || 0);
+      updateUnreadCount(notifData.unreadCount || 0);
       setAdvisingLogs(Array.isArray(logsData) ? logsData : []);
     } catch (err) {
       console.error('Lỗi khi tải thông báo & tư vấn:', err);
@@ -151,7 +172,7 @@ export default function StudentPortal({ user, activeTab, onTabChange }) {
     try {
       await markNotificationAsRead(notifId);
       setNotifications(prev => prev.map(n => n.notificationId === notifId ? { ...n, isRead: true } : n));
-      setUnreadNotifCount(prev => Math.max(0, prev - 1));
+      updateUnreadCount(prev => Math.max(0, prev - 1));
     } catch (err) {
       console.error('Lỗi đánh dấu đã đọc:', err);
     }
@@ -163,7 +184,7 @@ export default function StudentPortal({ user, activeTab, onTabChange }) {
       const username = user?.username || user?.studentId || 'sv2026101';
       await markAllNotificationsAsRead(username);
       setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-      setUnreadNotifCount(0);
+      updateUnreadCount(0);
     } catch (err) {
       console.error('Lỗi đánh dấu tất cả đã đọc:', err);
     }
