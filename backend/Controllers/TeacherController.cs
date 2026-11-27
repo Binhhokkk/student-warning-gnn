@@ -306,54 +306,97 @@ namespace AcademicWarningApi.Controllers
             double origAttendance = rec?.AttendanceRate ?? 65.0;
             double origQuiz = rec != null ? rec.QuizAvg : 4.2;
             int origMissing = rec != null ? rec.MissingAssignment : 3;
+            double origClicks = rec != null ? rec.LMSLoginCount * 4.0 : 40.0;
+            double origDays = rec?.LMSActiveDays ?? 15.0;
+            double origMean = origDays > 0 ? origClicks / origDays : 5.0;
+            double origScore = origQuiz * 10.0;
+            double origAssess = Math.Max(0.0, 5 - origMissing);
 
             // 1. Chỉ số hiện tại và chỉ số mục tiêu do giảng viên điều chỉnh
             double goalAttendance = dto.attendance_rate * 100.0;
             double goalQuiz = dto.quiz_score;
             int goalMissing = (int)Math.Max(0, 4 - dto.assignments_completed);
+            double goalScore = goalQuiz * 10.0;
+            double goalAssess = Math.Max(0.0, 5 - goalMissing);
+            double goalDays = Math.Max(1.0, origDays * (goalAttendance / Math.Max(1.0, origAttendance)));
+            double goalClicks = Math.Max(5.0, goalDays * origMean);
+            double goalMean = goalDays > 0 ? goalClicks / goalDays : 5.0;
 
-            // 2. Tính mức độ cải thiện tương đối (0.0 -> 1.0) của từng trụ cột
-            // - Chuyên cần: từ mức gốc (vd 65%) lên 100%
-            double attImprovement = Math.Max(0, (goalAttendance - origAttendance) / Math.Max(1.0, 100.0 - origAttendance));
-            
-            // - Điểm Quiz: từ mức gốc (vd 4.2) lên 10.0
-            double quizImprovement = Math.Max(0, (goalQuiz - origQuiz) / Math.Max(1.0, 10.0 - origQuiz));
-            
-            // - Bài tập nợ: giảm số bài thiếu về 0
-            double missImprovement = origMissing > 0 
-                ? Math.Max(0, (double)(origMissing - goalMissing) / origMissing)
-                : (goalMissing == 0 ? 1.0 : 0.0);
+            // 2. Thử gọi trực tiếp AI Service (XGBoost / Random Forest) để có dự báo máy học chuẩn xác
+            try
+            {
+                var aiReq = new
+                {
+                    original_features = new
+                    {
+                        total_clicks = origClicks,
+                        mean_clicks = origMean,
+                        active_days = origDays,
+                        avg_score = origScore,
+                        assessments_completed = origAssess
+                    },
+                    intervention_goals = new
+                    {
+                        total_clicks = goalClicks,
+                        mean_clicks = goalMean,
+                        active_days = goalDays,
+                        avg_score = goalScore,
+                        assessments_completed = goalAssess
+                    },
+                    algorithm = "xgboost",
+                    course_code = dto.course_code ?? "IT3011"
+                };
 
-            // 3. Trọng số đóng góp theo phân tích SHAP thực tế:
-            // - Nộp bài tập & kiểm tra (Missing Assignment): 45% tác động
-            // - Chuyên cần & sự hiện diện lớp học: 35% tác động
-            // - Điểm Quiz & bài tập ôn luyện: 20% tác động
-            double overallImprovement = (missImprovement * 0.45) + (attImprovement * 0.35) + (quizImprovement * 0.20);
-            overallImprovement = Math.Min(1.0, Math.Max(0.0, overallImprovement));
+                var aiRes = await _aiClient.SimulateInterventionAsync(aiReq);
+                var root = aiRes.RootElement;
+                if (root.TryGetProperty("after", out var afterElem) && afterElem.TryGetProperty("risk_score", out var rs))
+                {
+                    double simPct = Math.Round(rs.GetDouble() * 100, 1);
+                    return Ok(new
+                    {
+                        status = "success",
+                        new_risk_percentage = simPct,
+                        simulated_risk = simPct,
+                        recovery_status = root.TryGetProperty("recovery_status", out var rst) ? rst.GetString() : "",
+                        status_message = root.TryGetProperty("status_message", out var sm) ? sm.GetString() : ""
+                    });
+                }
+            }
+            catch
+            {
+                // Fallback tính toán 2 chiều (Bidirectional) nếu AI bận
+            }
 
-            // 4. Tính toán mức rủi ro sau can thiệp mượt mà từ rủi ro gốc
-            // Nếu ban đầu rủi ro là 99%:
-            // - Cải thiện tối đa (hoàn thành 100% mục tiêu): kéo rủi ro xuống mức an toàn ~15% - 20%
-            // - Cải thiện một phần (vừa đủ qua môn): kéo rủi ro xuống mức trung bình ~35% - 48%
-            double initialRisk = dto.current_risk.HasValue && dto.current_risk.Value > 0 ? dto.current_risk.Value : 99.0;
-            double targetFloorRisk = 15.0; // Mức rủi ro nền tối thiểu khi đạt xuất sắc
-            double simulatedRisk = initialRisk - (overallImprovement * (initialRisk - targetFloorRisk));
+            // 3. Fallback: Tính toán 2 chiều (Cả cải thiện và sa sút)
+            double deltaAtt = (goalAttendance - origAttendance) / 100.0;
+            double deltaQuiz = (goalQuiz - origQuiz) / 10.0;
+            double deltaMiss = (origMissing - goalMissing) / 3.0; // dương là giảm nợ (tốt), âm là tăng nợ (xấu)
 
-            // Ràng buộc cận an toàn
+            // Trọng số: Nợ bài 45%, Chuyên cần 35%, Điểm Quiz 20%
+            double netScore = (deltaMiss * 0.45) + (deltaAtt * 0.35) + (deltaQuiz * 0.20);
+            netScore = Math.Max(-1.0, Math.Min(1.0, netScore));
+
+            double initialRisk = dto.current_risk.HasValue && dto.current_risk.Value > 0 ? dto.current_risk.Value : 55.0;
+            double simulatedRisk;
+
+            if (netScore >= 0)
+            {
+                // Tích cực: giảm nguy cơ về tiệm cận 15%
+                simulatedRisk = initialRisk - (netScore * (initialRisk - 15.0));
+            }
+            else
+            {
+                // Tiêu cực / Sa sút: tăng nguy cơ lên tiệm cận 99%
+                simulatedRisk = initialRisk + (Math.Abs(netScore) * (99.0 - initialRisk));
+            }
+
             simulatedRisk = Math.Max(12.0, Math.Min(99.0, Math.Round(simulatedRisk, 1)));
 
             return Ok(new
             {
                 status = "success",
                 new_risk_percentage = simulatedRisk,
-                simulated_risk = simulatedRisk,
-                improvements = new
-                {
-                    attendance = Math.Round(attImprovement * 100, 1),
-                    quiz = Math.Round(quizImprovement * 100, 1),
-                    assignments = Math.Round(missImprovement * 100, 1),
-                    overall = Math.Round(overallImprovement * 100, 1)
-                }
+                simulated_risk = simulatedRisk
             });
         }
 

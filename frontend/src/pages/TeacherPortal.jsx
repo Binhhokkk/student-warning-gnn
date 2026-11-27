@@ -217,18 +217,24 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
       if (res && (res.new_risk_percentage !== undefined || res.simulated_risk !== undefined)) {
         setSimulatedRisk(Math.round(res.new_risk_percentage || res.simulated_risk));
       } else {
-        const base = selectedStudent ? selectedStudent.risk : 99;
-        const deltaAtt = (att - parseFloat(selectedStudent?.attendance || 65)) * 0.8;
-        const deltaQuiz = (qz - parseFloat(selectedStudent?.quiz || 4.2)) * 5.5;
-        const deltaMiss = ((selectedStudent?.missing || 3) - miss) * 16.0;
+        const base = selectedStudent ? selectedStudent.risk : 55;
+        const curAtt = parseFloat(selectedStudent?.attendance) || 85;
+        const curQuiz = parseFloat(selectedStudent?.quiz) || 7.0;
+        const curMiss = selectedStudent?.missing !== undefined ? selectedStudent.missing : 1;
+        const deltaAtt = (att - curAtt) * 0.8;
+        const deltaQuiz = (qz - curQuiz) * 5.5;
+        const deltaMiss = (curMiss - miss) * 16.0;
         const est = base - deltaAtt - deltaQuiz - deltaMiss;
         setSimulatedRisk(Math.max(12, Math.min(99, Math.round(est))));
       }
     } catch {
-      const base = selectedStudent ? selectedStudent.risk : 99;
-      const deltaAtt = (att - parseFloat(selectedStudent?.attendance || 65)) * 0.8;
-      const deltaQuiz = (qz - parseFloat(selectedStudent?.quiz || 4.2)) * 5.5;
-      const deltaMiss = ((selectedStudent?.missing || 3) - miss) * 16.0;
+      const base = selectedStudent ? selectedStudent.risk : 55;
+      const curAtt = parseFloat(selectedStudent?.attendance) || 85;
+      const curQuiz = parseFloat(selectedStudent?.quiz) || 7.0;
+      const curMiss = selectedStudent?.missing !== undefined ? selectedStudent.missing : 1;
+      const deltaAtt = (att - curAtt) * 0.8;
+      const deltaQuiz = (qz - curQuiz) * 5.5;
+      const deltaMiss = (curMiss - miss) * 16.0;
       const est = base - deltaAtt - deltaQuiz - deltaMiss;
       setSimulatedRisk(Math.max(12, Math.min(99, Math.round(est))));
     } finally {
@@ -972,8 +978,14 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                 />
                 <div className="flex items-center justify-between text-[11px] text-outline">
                   <span>Mức hiện tại: <strong>{selectedStudent.attendance}</strong></span>
-                  <span className={whatIfAttendance > parseFloat(selectedStudent.attendance) ? "text-emerald-600 font-bold" : ""}>
-                    {whatIfAttendance > parseFloat(selectedStudent.attendance) ? `+${whatIfAttendance - parseFloat(selectedStudent.attendance)}%` : ''}
+                  <span>
+                    {whatIfAttendance > parseFloat(selectedStudent.attendance) ? (
+                      <span className="text-emerald-600 font-bold">+{whatIfAttendance - parseFloat(selectedStudent.attendance)}% (Tăng)</span>
+                    ) : whatIfAttendance < parseFloat(selectedStudent.attendance) ? (
+                      <span className="text-error font-bold">-{parseFloat(selectedStudent.attendance) - whatIfAttendance}% (Vắng thêm)</span>
+                    ) : (
+                      <span className="text-outline">Giữ nguyên</span>
+                    )}
                   </span>
                 </div>
               </div>
@@ -998,8 +1010,14 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                 />
                 <div className="flex items-center justify-between text-[11px] text-outline">
                   <span>Mức hiện tại: <strong>{selectedStudent.quiz} / 10</strong></span>
-                  <span className={whatIfQuiz > parseFloat(selectedStudent.quiz) ? "text-emerald-600 font-bold" : ""}>
-                    {whatIfQuiz > parseFloat(selectedStudent.quiz) ? `+${(whatIfQuiz - parseFloat(selectedStudent.quiz)).toFixed(1)}đ` : ''}
+                  <span>
+                    {whatIfQuiz > parseFloat(selectedStudent.quiz) ? (
+                      <span className="text-emerald-600 font-bold">+{(whatIfQuiz - parseFloat(selectedStudent.quiz)).toFixed(1)}đ (Tăng)</span>
+                    ) : whatIfQuiz < parseFloat(selectedStudent.quiz) ? (
+                      <span className="text-error font-bold">-{(parseFloat(selectedStudent.quiz) - whatIfQuiz).toFixed(1)}đ (Giảm)</span>
+                    ) : (
+                      <span className="text-outline">Giữ nguyên</span>
+                    )}
                   </span>
                 </div>
               </div>
@@ -1007,7 +1025,9 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
               <div className="p-4 rounded-xl bg-surface-container-lowest shadow-sm space-y-2 border border-surface-container">
                 <div className="flex justify-between text-[13px] font-semibold">
                   <span>Số bài tập nợ chưa nộp:</span>
-                  <span className="text-error font-bold font-mono">{whatIfMissing} bài</span>
+                  <span className={`font-bold font-mono ${whatIfMissing === 0 ? 'text-emerald-600' : whatIfMissing >= 2 ? 'text-error' : 'text-amber-600'}`}>
+                    {whatIfMissing === 0 ? '✓ Đã nộp đủ 0 bài nợ' : `${whatIfMissing} bài nợ`}
+                  </span>
                 </div>
                 <input 
                   type="range"
@@ -1023,8 +1043,14 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                 />
                 <div className="flex items-center justify-between text-[11px] text-outline">
                   <span>Mức hiện tại: <strong>{selectedStudent.missing} bài thiếu</strong></span>
-                  <span className={whatIfMissing < selectedStudent.missing ? "text-emerald-600 font-bold" : ""}>
-                    {whatIfMissing < selectedStudent.missing ? `Giảm ${selectedStudent.missing - whatIfMissing} bài` : ''}
+                  <span>
+                    {whatIfMissing < selectedStudent.missing ? (
+                      <span className="text-emerald-600 font-bold">✓ Bù {selectedStudent.missing - whatIfMissing} bài (Giảm nợ)</span>
+                    ) : whatIfMissing > selectedStudent.missing ? (
+                      <span className="text-error font-bold">⚠️ Tăng thêm {whatIfMissing - selectedStudent.missing} bài nợ</span>
+                    ) : (
+                      <span className="text-outline">Giữ nguyên</span>
+                    )}
                   </span>
                 </div>
               </div>
@@ -1039,10 +1065,22 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                 </div>
 
                 <div className="flex flex-col items-center">
-                  <span className="material-symbols-outlined text-outline text-[24px]">trending_flat</span>
+                  <span className={`material-symbols-outlined text-[24px] ${selectedStudent.risk > simulatedRisk ? 'text-emerald-600' : selectedStudent.risk < simulatedRisk ? 'text-error' : 'text-outline'}`}>
+                    {selectedStudent.risk > simulatedRisk ? 'trending_down' : selectedStudent.risk < simulatedRisk ? 'trending_up' : 'trending_flat'}
+                  </span>
                   {selectedStudent.risk > simulatedRisk && (
                     <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full mt-0.5">
                       Giảm {selectedStudent.risk - simulatedRisk}%
+                    </span>
+                  )}
+                  {selectedStudent.risk < simulatedRisk && (
+                    <span className="text-[11px] font-bold text-error bg-error-container px-2 py-0.5 rounded-full mt-0.5">
+                      Tăng +{simulatedRisk - selectedStudent.risk}%
+                    </span>
+                  )}
+                  {selectedStudent.risk === simulatedRisk && (
+                    <span className="text-[11px] font-medium text-outline px-2 py-0.5 mt-0.5">
+                      Không đổi
                     </span>
                   )}
                 </div>
@@ -1061,7 +1099,12 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
               {/* Action buttons & feedback */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full md:w-auto justify-end">
                 <div className="text-[12px] text-on-surface-variant max-w-xs">
-                  {simulatedRisk < 35 ? (
+                  {simulatedRisk > selectedStudent.risk ? (
+                    <span className="text-error font-bold flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[18px]">emergency</span>
+                      Cảnh báo: Rủi ro tăng mạnh do chỉ số học tập sa sút!
+                    </span>
+                  ) : simulatedRisk < 35 ? (
                     <span className="text-emerald-700 font-bold flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-[18px]">check_circle</span>
                       Kịch bản rất tốt! Sinh viên chuyển về diện An toàn.
