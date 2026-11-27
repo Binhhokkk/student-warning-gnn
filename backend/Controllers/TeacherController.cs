@@ -84,6 +84,25 @@ namespace AcademicWarningApi.Controllers
         [HttpGet("{teacherUsername}/course/{courseId}/classes")]
         public async Task<IActionResult> GetCourseClasses(string teacherUsername, string courseId)
         {
+            if (courseId.Equals("all", StringComparison.OrdinalIgnoreCase))
+            {
+                var teacher = await _context.Teachers.Include(t => t.User)
+                    .FirstOrDefaultAsync(t => t.User.Username.ToLower() == teacherUsername.ToLower() || t.TeacherCode.ToLower() == teacherUsername.ToLower());
+
+                var allClasses = await (from co in _context.CourseOfferings
+                                        join cl in _context.Classes on co.ClassId equals cl.ClassId
+                                        where teacher == null || co.TeacherId == teacher.TeacherId
+                                        select new
+                                        {
+                                            cl.ClassId,
+                                            cl.ClassCode,
+                                            cl.ClassName,
+                                            co.OfferingId
+                                        }).Distinct().ToListAsync();
+
+                return Ok(new { courseId = "all", classes = allClasses });
+            }
+
             var course = await _context.Courses
                 .FirstOrDefaultAsync(c => c.CourseCode.ToLower() == courseId.ToLower() || c.CourseId.ToString() == courseId);
 
@@ -111,18 +130,29 @@ namespace AcademicWarningApi.Controllers
             [FromQuery] int? classId = null,
             [FromQuery] string algorithm = "xgboost")
         {
-            var course = await _context.Courses
-                .FirstOrDefaultAsync(c => c.CourseCode.ToLower() == courseId.ToLower() || c.CourseId.ToString() == courseId);
+            var isAllCourses = courseId.Equals("all", StringComparison.OrdinalIgnoreCase);
+            var teacher = await _context.Teachers.Include(t => t.User)
+                .FirstOrDefaultAsync(t => t.User.Username.ToLower() == teacherUsername.ToLower() || t.TeacherCode.ToLower() == teacherUsername.ToLower());
 
-            if (course == null) return NotFound(new { message = "Không tìm thấy học phần" });
+            Course? course = null;
+            if (!isAllCourses)
+            {
+                course = await _context.Courses
+                    .FirstOrDefaultAsync(c => c.CourseCode.ToLower() == courseId.ToLower() || c.CourseId.ToString() == courseId);
+
+                if (course == null) return NotFound(new { message = "Không tìm thấy học phần" });
+            }
 
             var query = from e in _context.Enrollments
                         join co in _context.CourseOfferings on e.OfferingId equals co.OfferingId
+                        join c in _context.Courses on co.CourseId equals c.CourseId
                         join s in _context.Students on e.StudentId equals s.StudentId
                         join u in _context.Users on s.UserId equals u.UserId
                         join cl in _context.Classes on co.ClassId equals cl.ClassId
-                        where co.CourseId == course.CourseId
-                        select new { e, co, s, u, cl };
+                        where isAllCourses
+                            ? (teacher == null || co.TeacherId == teacher.TeacherId)
+                            : (co.CourseId == course!.CourseId && (teacher == null || co.TeacherId == teacher.TeacherId))
+                        select new { e, co, s, u, cl, c };
 
             if (!string.IsNullOrWhiteSpace(classCode) && classCode != "all")
             {
@@ -141,6 +171,8 @@ namespace AcademicWarningApi.Controllers
                 ClassCode = x.cl.ClassCode,
                 ClassName = x.cl.ClassName,
                 Email = x.u.Email,
+                CourseId = x.c.CourseCode,
+                CourseName = x.c.CourseName,
                 EnrollmentId = x.e.EnrollmentId,
                 Record = _context.LearningRecords
                     .Where(lr => lr.EnrollmentId == x.e.EnrollmentId)
@@ -163,7 +195,7 @@ namespace AcademicWarningApi.Controllers
                 {
                     student_id = item.StudentId,
                     student_name = item.FullName,
-                    course_code = courseId,
+                    course_code = item.CourseId,
                     algorithm = algorithm,
                     total_clicks = clicks,
                     mean_clicks = mean,
@@ -202,6 +234,8 @@ namespace AcademicWarningApi.Controllers
                     classCode = item.ClassCode,
                     className = item.ClassName,
                     email = item.Email,
+                    courseId = item.CourseId,
+                    courseName = item.CourseName,
                     riskLevel = level,
                     riskScore = root.TryGetProperty("risk_score", out var rs) ? rs.GetDouble() : 0.2,
                     riskPercentage = root.TryGetProperty("risk_percentage", out var rp) ? rp.GetString() : "20%",

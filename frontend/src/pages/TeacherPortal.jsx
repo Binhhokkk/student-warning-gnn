@@ -68,11 +68,25 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
 
   // Cập nhật danh sách các lớp tương ứng khi thay đổi môn học
   useEffect(() => {
-    const courseObj = courses.find(c => c.courseId === selectedCourse);
-    if (courseObj && courseObj.classes) {
-      setAvailableClasses(courseObj.classes);
+    if (selectedCourse === 'all') {
+      const allCls = [];
+      const seen = new Set();
+      courses.forEach(c => {
+        (c.classes || []).forEach(cl => {
+          if (!seen.has(cl.classCode)) {
+            seen.add(cl.classCode);
+            allCls.push(cl);
+          }
+        });
+      });
+      setAvailableClasses(allCls);
     } else {
-      setAvailableClasses([]);
+      const courseObj = courses.find(c => c.courseId === selectedCourse);
+      if (courseObj && courseObj.classes) {
+        setAvailableClasses(courseObj.classes);
+      } else {
+        setAvailableClasses([]);
+      }
     }
     setSelectedClass('all'); // Reset về xem tất cả lớp của môn đó
   }, [selectedCourse, courses]);
@@ -96,6 +110,8 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
               class: s.className || s.classCode,
               classCode: s.classCode,
               email: s.email,
+              courseId: s.courseId || selectedCourse,
+              courseName: s.courseName || '',
               risk: riskPct,
               level: level,
               midterm: s.metrics?.quizScore ? Math.round(s.metrics.quizScore * 10) / 10 : 7.0,
@@ -307,10 +323,16 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                 <span className="text-[12px] text-outline">Đồng bộ Hệ thống: Vừa xong</span>
               </div>
               <h1 className="text-[24px] font-bold text-primary mt-1">
-                Tổng quan giám sát học phần & Rủi ro học vụ
+                {selectedCourse === 'all' ? 'Tổng quan giám sát toàn diện & Rủi ro học vụ' : 'Tổng quan giám sát học phần & Rủi ro học vụ'}
               </h1>
               <p className="text-[13px] text-on-surface-variant">
-                Giảng viên: <strong className="text-on-surface">{user?.fullName || 'TS. Trần Đức Minh'}</strong> • Lớp học phần: <strong>{selectedCourseObj ? `${selectedCourseObj.courseId} - ${selectedCourseObj.courseName}` : selectedCourse}</strong>
+                Giảng viên: <strong className="text-on-surface">{user?.fullName || 'TS. Trần Đức Minh'}</strong> • {
+                  selectedCourse === 'all' ? (
+                    <span>Tổng hợp: <strong className="text-secondary font-bold">Tất cả {courses.length} học phần phụ trách</strong></span>
+                  ) : (
+                    <span>Lớp học phần: <strong>{selectedCourseObj ? `${selectedCourseObj.courseId} - ${selectedCourseObj.courseName}` : selectedCourse}</strong></span>
+                  )
+                }
               </p>
             </div>
 
@@ -322,6 +344,7 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                   onChange={(e) => setSelectedCourse(e.target.value)}
                   className="px-4 py-2.5 rounded-xl bg-surface-container-low text-[13px] font-bold text-primary border-none cursor-pointer focus:outline-none shadow-sm"
                 >
+                  <option value="all">🌐 Tất cả các môn ({courses.length} môn)</option>
                   {courses.length > 0 ? (
                     courses.map(c => (
                       <option key={c.courseId} value={c.courseId}>
@@ -345,7 +368,9 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                   onChange={(e) => setSelectedClass(e.target.value)}
                   className="px-4 py-2.5 rounded-xl bg-surface-container-low text-[13px] font-bold text-secondary border-none cursor-pointer focus:outline-none shadow-sm"
                 >
-                  <option value="all">Tất cả các lớp ({availableClasses.length} lớp)</option>
+                  <option value="all">
+                    {selectedCourse === 'all' ? `Tất cả các lớp (${availableClasses.length} lớp)` : `Tất cả các lớp (${availableClasses.length} lớp)`}
+                  </option>
                   {availableClasses.map(cls => (
                     <option key={cls.classCode || cls.classId} value={cls.classCode}>
                       Lớp {cls.classCode} ({cls.className})
@@ -429,8 +454,10 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                 </div>
               </div>
               <div className="mt-4 pt-2 border-t border-surface-container flex items-center justify-between text-[11px] text-on-surface-variant">
-                <span>Học phần hiện tại</span>
-                <span className="text-secondary font-semibold">{selectedCourse}</span>
+                <span>{selectedCourse === 'all' ? 'Phạm vi giám sát' : 'Học phần hiện tại'}</span>
+                <span className="text-secondary font-semibold">
+                  {selectedCourse === 'all' ? `Tổng hợp ${courses.length} môn` : selectedCourse}
+                </span>
               </div>
             </div>
           </div>
@@ -554,7 +581,9 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
         <div className="flex flex-col w-full space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-surface-container-lowest p-5 rounded-2xl shadow-sm">
             <div>
-              <h2 className="text-[20px] font-bold text-primary">Danh sách sinh viên lớp {selectedCourse}</h2>
+              <h2 className="text-[20px] font-bold text-primary">
+                {selectedCourse === 'all' ? `Danh sách sinh viên tất cả ${courses.length} học phần phụ trách` : `Danh sách sinh viên lớp ${selectedCourse}`}
+              </h2>
               <p className="text-[12px] text-outline mt-0.5">Tìm kiếm, lọc nguy cơ AI và điều hướng phân tích can thiệp</p>
             </div>
             
@@ -628,6 +657,7 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                   <thead>
                     <tr className="bg-surface-container-low text-on-surface-variant text-[11px] uppercase tracking-wider font-bold">
                       <th className="py-3 px-4">Sinh viên</th>
+                      {selectedCourse === 'all' && <th className="py-3 px-4">Học phần</th>}
                       <th className="py-3 px-4">Mức nguy cơ (AI)</th>
                       <th className="py-3 px-4 text-center">Điểm QT</th>
                       <th className="py-3 px-4">Chuyên cần</th>
@@ -638,11 +668,21 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                   </thead>
                   <tbody className="divide-y divide-surface-container">
                     {filteredStudents.map(st => (
-                      <tr key={st.id} className="hover:bg-surface-container-low/40 transition-colors">
+                      <tr key={`${st.id}-${st.courseId || selectedCourse}`} className="hover:bg-surface-container-low/40 transition-colors">
                         <td className="py-3.5 px-4">
                           <div className="font-bold text-on-surface">{st.name}</div>
                           <div className="text-[11px] text-outline font-mono">{st.id} • {st.class}</div>
                         </td>
+                        {selectedCourse === 'all' && (
+                          <td className="py-3.5 px-4 font-semibold text-[12px] text-primary">
+                            <span className="px-2 py-0.5 rounded bg-primary-fixed text-primary text-[11px] font-bold">
+                              {st.courseId}
+                            </span>
+                            <div className="text-[11px] text-outline font-normal truncate max-w-[140px] mt-0.5">
+                              {st.courseName}
+                            </div>
+                          </td>
+                        )}
                         <td className="py-3.5 px-4">
                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
                             st.level === 'danger' ? 'bg-error-container text-on-error-container' :
@@ -667,7 +707,11 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                         </td>
                         <td className="py-3.5 px-4 text-right">
                           <button 
-                            onClick={() => { setSelectedStudent(st); onTabChange('analysis'); }}
+                            onClick={() => { 
+                              setSelectedStudent(st); 
+                              if (st.courseId) setSelectedCourse(st.courseId);
+                              onTabChange('analysis'); 
+                            }}
                             className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[12px] font-semibold hover:bg-primary-container transition-all cursor-pointer"
                           >
                             Phân tích & What-If
