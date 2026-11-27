@@ -426,11 +426,6 @@ export default function App() {
             </div>
             )}
 
-            {/* LMS Sync status */}
-            <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest shadow-xs text-[11px] text-on-surface-variant">
-              <span className="material-symbols-outlined text-secondary text-[16px]">sync</span>
-              <span>LMS Sync: <strong className="font-semibold text-on-surface">10 phút trước</strong></span>
-            </div>
           </div>
         </header>
 

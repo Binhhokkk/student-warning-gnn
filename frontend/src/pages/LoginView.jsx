@@ -95,12 +95,8 @@ export default function LoginView({ onLogin }) {
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <div className="flex items-center justify-between mb-1">
+            <div className="mb-1">
               <label className="text-[12px] font-bold text-on-surface-variant">Tài khoản (MSSV / MSNV)</label>
-              <span className="text-[10px] text-outline font-medium flex items-center gap-1">
-                <span className="material-symbols-outlined text-[12px] text-emerald-600">sync_alt</span>
-                Đồng bộ LMS
-              </span>
             </div>
             <input
               type="text"

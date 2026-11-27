@@ -204,7 +204,7 @@ export default function StudentPortal({ user, activeTab, onTabChange }) {
                   <span>MSSV: <strong className="font-semibold text-on-surface">{dashboardData?.studentCode || user?.studentId || 'SV2026101'}</strong></span>
                   <span className="inline-block w-1 h-1 rounded-full bg-outline-variant"></span>
                   <span className="text-secondary text-[12px] font-bold flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[16px]">verified</span> Hồ sơ đồng bộ LMS
+                    <span className="material-symbols-outlined text-[16px]">verified</span> Hồ sơ học vụ chính thức
                   </span>
                 </p>
               </div>
@@ -887,7 +887,6 @@ export default function StudentPortal({ user, activeTab, onTabChange }) {
                 <span className={`w-2 h-2 rounded-full ${courses.some(c => c.level === 'danger') ? 'bg-error animate-pulse' : 'bg-secondary'}`}></span>
                 {courses.filter(c => c.level === 'danger' || c.level === 'warning').length} Môn diện cảnh báo can thiệp
               </span>
-              <span className="text-[12px] text-outline">Đồng bộ LMS: Thời gian thực</span>
             </div>
           </div>
 
