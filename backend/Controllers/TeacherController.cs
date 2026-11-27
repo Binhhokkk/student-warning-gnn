@@ -228,6 +228,7 @@ namespace AcademicWarningApi.Controllers
 
                 analyzedList.Add(new
                 {
+                    enrollmentId = item.EnrollmentId,
                     studentId = item.StudentId,
                     fullName = item.FullName,
                     classId = item.ClassId,

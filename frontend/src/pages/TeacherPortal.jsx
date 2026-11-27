@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   fetchTeacherCourses, 
   fetchCourseStudents, 
@@ -24,6 +24,7 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [riskFilter, setRiskFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('risk-desc');
   const [selectedStudent, setSelectedStudent] = useState(null);
 
   // What-If Simulation State
@@ -99,12 +100,13 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
       try {
         const data = await fetchCourseStudents(teacherUsername, selectedCourse, selectedClass);
         if (data.students) {
-          const mapped = data.students.map(s => {
+          const mapped = data.students.map((s, idx) => {
             const riskPct = Math.round(s.riskScore * 100);
             const level = s.riskLevel === 'Cao' || s.riskLevel === 'High' ? 'danger' :
                           (s.riskLevel === 'Trung bình' || s.riskLevel === 'Medium' ? 'warning' : 'safe');
             
             return {
+              enrollmentId: s.enrollmentId || `${s.studentId}-${s.courseId}-${s.classCode || idx}`,
               id: s.studentId,
               name: s.fullName,
               class: s.className || s.classCode,
@@ -113,8 +115,10 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
               courseId: s.courseId || selectedCourse,
               courseName: s.courseName || '',
               risk: riskPct,
+              riskScore: s.riskScore,
               level: level,
               midterm: s.metrics?.quizScore ? Math.round(s.metrics.quizScore * 10) / 10 : 7.0,
+              attendanceRate: s.metrics?.attendanceRate || 85,
               attendance: `${s.metrics?.attendanceRate || 85}%`,
               quiz: `${s.metrics?.quizScore || 7.0}`,
               lmsDays: s.metrics?.activeDays || 15,
@@ -124,6 +128,9 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
               rawMetrics: s.metrics
             };
           });
+
+          // Mặc định sắp xếp theo mức nguy cơ giảm dần (ưu tiên các trường hợp khẩn cấp lên đầu)
+          mapped.sort((a, b) => b.risk - a.risk);
 
           setStudents(mapped);
           if (data.distribution) {
@@ -298,13 +305,36 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
     }
   };
 
-  const filteredStudents = students.filter(s => {
-    const matchSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.id.toLowerCase().includes(searchQuery.toLowerCase());
-    if (riskFilter === 'danger') return matchSearch && s.level === 'danger';
-    if (riskFilter === 'warning') return matchSearch && s.level === 'warning';
-    if (riskFilter === 'safe') return matchSearch && s.level === 'safe';
-    return matchSearch;
-  });
+  const filteredStudents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = students.filter(s => {
+      const matchSearch = !q ||
+        s.name.toLowerCase().includes(q) ||
+        s.id.toLowerCase().includes(q) ||
+        (s.courseId && s.courseId.toLowerCase().includes(q)) ||
+        (s.class && s.class.toLowerCase().includes(q));
+
+      if (!matchSearch) return false;
+      if (riskFilter === 'danger') return s.level === 'danger';
+      if (riskFilter === 'warning') return s.level === 'warning';
+      if (riskFilter === 'safe') return s.level === 'safe';
+      return true;
+    });
+
+    return list.slice().sort((a, b) => {
+      if (sortBy === 'risk-desc') return b.risk - a.risk;
+      if (sortBy === 'risk-asc') return a.risk - b.risk;
+      if (sortBy === 'score-asc') return a.midterm - b.midterm;
+      if (sortBy === 'score-desc') return b.midterm - a.midterm;
+      if (sortBy === 'attendance-asc') return a.attendanceRate - b.attendanceRate;
+      if (sortBy === 'attendance-desc') return b.attendanceRate - a.attendanceRate;
+      if (sortBy === 'name-asc') return a.name.localeCompare(b.name, 'vi');
+      if (sortBy === 'name-desc') return b.name.localeCompare(a.name, 'vi');
+      if (sortBy === 'id-asc') return a.id.localeCompare(b.id);
+      if (sortBy === 'course-asc') return (a.courseId || '').localeCompare(b.courseId || '');
+      return b.risk - a.risk;
+    });
+  }, [students, searchQuery, riskFilter, sortBy]);
 
   const selectedCourseObj = courses.find(c => c.courseId === selectedCourse);
 
@@ -533,9 +563,9 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
               </div>
 
               <div className="space-y-3">
-                {students.filter(s => s.level === 'danger').slice(0, 4).map(st => (
+                {students.filter(s => s.level === 'danger').sort((a, b) => b.risk - a.risk).slice(0, 4).map(st => (
                   <div 
-                    key={st.id}
+                    key={st.enrollmentId || `${st.id}-${st.courseId}`}
                     onClick={() => { setSelectedStudent(st); onTabChange('analysis'); }}
                     className="p-3 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex items-center justify-between gap-3 cursor-pointer"
                   >
@@ -612,40 +642,69 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
             </div>
           </div>
 
-          {/* Filter Pills */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[12px] text-on-surface-variant font-semibold mr-2">Mức nguy cơ:</span>
-            <button 
-              onClick={() => setRiskFilter('all')}
-              className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all cursor-pointer ${riskFilter === 'all' ? 'bg-primary text-on-primary font-bold' : 'bg-surface-container text-on-surface-variant'}`}
-            >
-              Tất cả ({students.length})
-            </button>
-            <button 
-              onClick={() => setRiskFilter('danger')}
-              className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${riskFilter === 'danger' ? 'bg-error text-on-error font-bold' : 'bg-surface-container text-error'}`}
-            >
-              <span className="w-2 h-2 rounded-full bg-error"></span>
-              Nguy cơ cao ({students.filter(s => s.level === 'danger').length})
-            </button>
-            <button 
-              onClick={() => setRiskFilter('warning')}
-              className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${riskFilter === 'warning' ? 'bg-amber-600 text-white font-bold' : 'bg-surface-container text-amber-700'}`}
-            >
-              <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-              Nguy cơ TB ({students.filter(s => s.level === 'warning').length})
-            </button>
-            <button 
-              onClick={() => setRiskFilter('safe')}
-              className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${riskFilter === 'safe' ? 'bg-emerald-600 text-white font-bold' : 'bg-surface-container text-emerald-700'}`}
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              An toàn ({students.filter(s => s.level === 'safe').length})
-            </button>
+          {/* Filter Pills & Sorting Controls */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[12px] text-on-surface-variant font-semibold mr-1">Mức nguy cơ:</span>
+              <button 
+                type="button"
+                onClick={() => setRiskFilter('all')}
+                className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all cursor-pointer ${riskFilter === 'all' ? 'bg-primary text-on-primary font-bold shadow-xs' : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'}`}
+              >
+                Tất cả ({students.length})
+              </button>
+              <button 
+                type="button"
+                onClick={() => setRiskFilter('danger')}
+                className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${riskFilter === 'danger' ? 'bg-error text-on-error font-bold shadow-xs' : 'bg-surface-container text-error hover:bg-surface-container-high'}`}
+              >
+                <span className="w-2 h-2 rounded-full bg-error"></span>
+                Nguy cơ cao ({students.filter(s => s.level === 'danger').length})
+              </button>
+              <button 
+                type="button"
+                onClick={() => setRiskFilter('warning')}
+                className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${riskFilter === 'warning' ? 'bg-amber-600 text-white font-bold shadow-xs' : 'bg-surface-container text-amber-700 hover:bg-surface-container-high'}`}
+              >
+                <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                Nguy cơ TB ({students.filter(s => s.level === 'warning').length})
+              </button>
+              <button 
+                type="button"
+                onClick={() => setRiskFilter('safe')}
+                className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${riskFilter === 'safe' ? 'bg-emerald-600 text-white font-bold shadow-xs' : 'bg-surface-container text-emerald-700 hover:bg-surface-container-high'}`}
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                An toàn ({students.filter(s => s.level === 'safe').length})
+              </button>
+            </div>
+
+            {/* Sort Selector */}
+            <div className="flex items-center gap-2">
+              <span className="text-[12px] text-on-surface-variant font-semibold flex items-center gap-1">
+                <span className="material-symbols-outlined text-[16px] text-outline">sort</span>
+                <span>Sắp xếp theo:</span>
+              </span>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="px-3 py-1.5 rounded-xl bg-surface-container-low text-[12px] font-bold text-on-surface border border-surface-container focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer shadow-xs"
+              >
+                <option value="risk-desc">🚨 Mức nguy cơ cao nhất (Mặc định)</option>
+                <option value="risk-asc">🛡️ Mức nguy cơ thấp nhất (An toàn)</option>
+                <option value="score-asc">📉 Điểm QT thấp nhất</option>
+                <option value="score-desc">📈 Điểm QT cao nhất</option>
+                <option value="attendance-asc">⏳ Tỷ lệ chuyên cần thấp nhất</option>
+                <option value="name-asc">👤 Họ tên sinh viên (A → Z)</option>
+                <option value="name-desc">👤 Họ tên sinh viên (Z → A)</option>
+                <option value="id-asc">🔤 Mã sinh viên (Tăng dần)</option>
+                {selectedCourse === 'all' && <option value="course-asc">📚 Mã học phần (A → Z)</option>}
+              </select>
+            </div>
           </div>
 
           {/* Student Table */}
-          <div className="bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden">
+          <div className="bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden border border-surface-container/60">
             {loadingStudents ? (
               <div className="p-8 text-center text-outline">
                 <span className="material-symbols-outlined text-[32px] animate-spin text-primary">sync</span>
@@ -655,70 +714,149 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
               <div className="overflow-x-auto w-full">
                 <table className="w-full text-left border-collapse text-[13px]">
                   <thead>
-                    <tr className="bg-surface-container-low text-on-surface-variant text-[11px] uppercase tracking-wider font-bold">
-                      <th className="py-3 px-4">Sinh viên</th>
-                      {selectedCourse === 'all' && <th className="py-3 px-4">Học phần</th>}
-                      <th className="py-3 px-4">Mức nguy cơ (AI)</th>
-                      <th className="py-3 px-4 text-center">Điểm QT</th>
-                      <th className="py-3 px-4">Chuyên cần</th>
+                    <tr className="bg-surface-container-low text-on-surface-variant text-[11px] uppercase tracking-wider font-bold select-none">
+                      <th 
+                        onClick={() => setSortBy(prev => prev === 'name-asc' ? 'name-desc' : 'name-asc')}
+                        className="py-3 px-4 cursor-pointer hover:text-primary transition-colors"
+                        title="Nhấn để đổi chiều sắp xếp theo Họ tên"
+                      >
+                        <div className="flex items-center gap-1">
+                          <span>Sinh viên</span>
+                          {sortBy.startsWith('name') && (
+                            <span className="material-symbols-outlined text-[14px] text-primary">
+                              {sortBy === 'name-asc' ? 'arrow_upward' : 'arrow_downward'}
+                            </span>
+                          )}
+                        </div>
+                      </th>
+                      {selectedCourse === 'all' && (
+                        <th 
+                          onClick={() => setSortBy('course-asc')}
+                          className="py-3 px-4 cursor-pointer hover:text-primary transition-colors"
+                          title="Sắp xếp theo mã môn học"
+                        >
+                          <div className="flex items-center gap-1">
+                            <span>Học phần</span>
+                            {sortBy === 'course-asc' && (
+                              <span className="material-symbols-outlined text-[14px] text-primary">arrow_upward</span>
+                            )}
+                          </div>
+                        </th>
+                      )}
+                      <th 
+                        onClick={() => setSortBy(prev => prev === 'risk-desc' ? 'risk-asc' : 'risk-desc')}
+                        className="py-3 px-4 cursor-pointer hover:text-primary transition-colors"
+                        title="Nhấn để đổi chiều sắp xếp theo Nguy cơ AI"
+                      >
+                        <div className="flex items-center gap-1">
+                          <span>Mức nguy cơ (AI)</span>
+                          {sortBy.startsWith('risk') && (
+                            <span className="material-symbols-outlined text-[14px] text-primary">
+                              {sortBy === 'risk-desc' ? 'arrow_downward' : 'arrow_upward'}
+                            </span>
+                          )}
+                        </div>
+                      </th>
+                      <th 
+                        onClick={() => setSortBy(prev => prev === 'score-asc' ? 'score-desc' : 'score-asc')}
+                        className="py-3 px-4 text-center cursor-pointer hover:text-primary transition-colors"
+                        title="Nhấn để đổi chiều sắp xếp theo Điểm QT"
+                      >
+                        <div className="flex items-center justify-center gap-1">
+                          <span>Điểm QT</span>
+                          {sortBy.startsWith('score') && (
+                            <span className="material-symbols-outlined text-[14px] text-primary">
+                              {sortBy === 'score-asc' ? 'arrow_upward' : 'arrow_downward'}
+                            </span>
+                          )}
+                        </div>
+                      </th>
+                      <th 
+                        onClick={() => setSortBy(prev => prev === 'attendance-asc' ? 'attendance-desc' : 'attendance-asc')}
+                        className="py-3 px-4 cursor-pointer hover:text-primary transition-colors"
+                        title="Nhấn để đổi chiều sắp xếp theo Chuyên cần"
+                      >
+                        <div className="flex items-center gap-1">
+                          <span>Chuyên cần</span>
+                          {sortBy.startsWith('attendance') && (
+                            <span className="material-symbols-outlined text-[14px] text-primary">
+                              {sortBy === 'attendance-asc' ? 'arrow_upward' : 'arrow_downward'}
+                            </span>
+                          )}
+                        </div>
+                      </th>
                       <th className="py-3 px-4">Quiz LMS</th>
                       <th className="py-3 px-4">Yếu tố ảnh hưởng chính</th>
                       <th className="py-3 px-4 text-right">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-surface-container">
-                    {filteredStudents.map(st => (
-                      <tr key={`${st.id}-${st.courseId || selectedCourse}`} className="hover:bg-surface-container-low/40 transition-colors">
-                        <td className="py-3.5 px-4">
-                          <div className="font-bold text-on-surface">{st.name}</div>
-                          <div className="text-[11px] text-outline font-mono">{st.id} • {st.class}</div>
-                        </td>
-                        {selectedCourse === 'all' && (
-                          <td className="py-3.5 px-4 font-semibold text-[12px] text-primary">
-                            <span className="px-2 py-0.5 rounded bg-primary-fixed text-primary text-[11px] font-bold">
-                              {st.courseId}
-                            </span>
-                            <div className="text-[11px] text-outline font-normal truncate max-w-[140px] mt-0.5">
-                              {st.courseName}
-                            </div>
+                    {filteredStudents.length > 0 ? (
+                      filteredStudents.map((st, index) => (
+                        <tr 
+                          key={st.enrollmentId ? `enr-${st.enrollmentId}` : `${st.id}-${st.courseId || selectedCourse}-${st.classCode || index}`} 
+                          className="hover:bg-surface-container-low/40 transition-colors"
+                        >
+                          <td className="py-3.5 px-4">
+                            <div className="font-bold text-on-surface">{st.name}</div>
+                            <div className="text-[11px] text-outline font-mono">{st.id} • {st.class}</div>
                           </td>
-                        )}
-                        <td className="py-3.5 px-4">
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                            st.level === 'danger' ? 'bg-error-container text-on-error-container' :
-                            st.level === 'warning' ? 'bg-amber-100 text-amber-800' :
-                            'bg-emerald-100 text-emerald-800'
-                          }`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${st.level === 'danger' ? 'bg-error' : st.level === 'warning' ? 'bg-amber-600' : 'bg-emerald-600'}`}></span>
-                            {st.risk}% Nguy cơ
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-center font-bold font-mono text-[14px]">
-                          {st.midterm}
-                        </td>
-                        <td className="py-3.5 px-4 font-semibold">
-                          {st.attendance}
-                        </td>
-                        <td className="py-3.5 px-4 font-mono font-semibold">
-                          {st.quiz} / 10
-                        </td>
-                        <td className="py-3.5 px-4 text-on-surface-variant text-[12px]">
-                          {st.mainFactor}
-                        </td>
-                        <td className="py-3.5 px-4 text-right">
-                          <button 
-                            onClick={() => { 
-                              setSelectedStudent(st); 
-                              if (st.courseId) setSelectedCourse(st.courseId);
-                              onTabChange('analysis'); 
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[12px] font-semibold hover:bg-primary-container transition-all cursor-pointer"
-                          >
-                            Phân tích & What-If
-                          </button>
+                          {selectedCourse === 'all' && (
+                            <td className="py-3.5 px-4 font-semibold text-[12px] text-primary">
+                              <span className="px-2 py-0.5 rounded bg-primary-fixed text-primary text-[11px] font-bold">
+                                {st.courseId}
+                              </span>
+                              <div className="text-[11px] text-outline font-normal truncate max-w-[140px] mt-0.5">
+                                {st.courseName}
+                              </div>
+                            </td>
+                          )}
+                          <td className="py-3.5 px-4">
+                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                              st.level === 'danger' ? 'bg-error-container text-on-error-container' :
+                              st.level === 'warning' ? 'bg-amber-100 text-amber-800' :
+                              'bg-emerald-100 text-emerald-800'
+                            }`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${st.level === 'danger' ? 'bg-error' : st.level === 'warning' ? 'bg-amber-600' : 'bg-emerald-600'}`}></span>
+                              {st.risk}% Nguy cơ
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-center font-bold font-mono text-[14px]">
+                            {st.midterm}
+                          </td>
+                          <td className="py-3.5 px-4 font-semibold">
+                            {st.attendance}
+                          </td>
+                          <td className="py-3.5 px-4 font-mono font-semibold">
+                            {st.quiz} / 10
+                          </td>
+                          <td className="py-3.5 px-4 text-on-surface-variant text-[12px]">
+                            {st.mainFactor}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            <button 
+                              type="button"
+                              onClick={() => { 
+                                setSelectedStudent(st); 
+                                if (st.courseId) setSelectedCourse(st.courseId);
+                                onTabChange('analysis'); 
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[12px] font-semibold hover:bg-primary-container transition-all cursor-pointer shadow-xs"
+                            >
+                              Phân tích & What-If
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={selectedCourse === 'all' ? 8 : 7} className="py-12 text-center text-outline">
+                          <span className="material-symbols-outlined text-[36px] text-outline/50 mb-1">search_off</span>
+                          <p className="text-[13px] font-semibold">Không tìm thấy sinh viên nào phù hợp với bộ lọc hiện tại.</p>
+                          <p className="text-[12px] text-outline/80 mt-1">Hãy thử xóa từ khóa tìm kiếm hoặc chọn bộ lọc &quot;Tất cả&quot;.</p>
                         </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
               </div>
