@@ -431,14 +431,6 @@ export default function App() {
               <span className="material-symbols-outlined text-secondary text-[16px]">sync</span>
               <span>LMS Sync: <strong className="font-semibold text-on-surface">10 phút trước</strong></span>
             </div>
-
-            {/* Notification bell */}
-            <div className="relative">
-              <button className="p-2 rounded-xl bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container transition-colors shadow-xs relative cursor-pointer" type="button">
-                <span className="material-symbols-outlined text-[20px]">notifications</span>
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error"></span>
-              </button>
-            </div>
           </div>
         </header>
 
