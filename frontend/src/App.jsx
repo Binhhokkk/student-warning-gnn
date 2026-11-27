@@ -243,7 +243,7 @@ export default function App() {
                   }`}
                 >
                   <span className="material-symbols-outlined text-[20px]">monitoring</span>
-                  <span className="text-[14px]">3.1 Dashboard Giảng viên</span>
+                  <span className="text-[14px]">Dashboard Giảng viên</span>
                 </button>
 
                 <button
@@ -256,7 +256,7 @@ export default function App() {
                   }`}
                 >
                   <span className="material-symbols-outlined text-[20px]">group</span>
-                  <span className="text-[14px]">3.2 Quản lý DS Sinh viên</span>
+                  <span className="text-[14px]">Quản lý DS Sinh viên</span>
                 </button>
 
                 <button
@@ -269,7 +269,7 @@ export default function App() {
                   }`}
                 >
                   <span className="material-symbols-outlined text-[20px]">tune</span>
-                  <span className="text-[14px]">3.3 Phân tích & What-If</span>
+                  <span className="text-[14px]">Phân tích & What-If</span>
                 </button>
 
                 <button
@@ -282,7 +282,7 @@ export default function App() {
                   }`}
                 >
                   <span className="material-symbols-outlined text-[20px]">assignment</span>
-                  <span className="text-[14px]">3.4 Sổ tay Cố vấn học vụ</span>
+                  <span className="text-[14px]">Sổ tay Cố vấn học vụ</span>
                 </button>
               </>
             )}
@@ -299,7 +299,7 @@ export default function App() {
                   }`}
                 >
                   <span className="material-symbols-outlined text-[20px]">manage_accounts</span>
-                  <span className="text-[14px]">4.1 Tài khoản & Phân quyền</span>
+                  <span className="text-[14px]">Tài khoản & Phân quyền</span>
                 </button>
 
                 <button
@@ -312,7 +312,7 @@ export default function App() {
                   }`}
                 >
                   <span className="material-symbols-outlined text-[20px]">school</span>
-                  <span className="text-[14px]">4.2 Học phần & Lớp học</span>
+                  <span className="text-[14px]">Học phần & Lớp học</span>
                 </button>
 
                 <button
@@ -325,7 +325,7 @@ export default function App() {
                   }`}
                 >
                   <span className="material-symbols-outlined text-[20px]">upload_file</span>
-                  <span className="text-[14px]">4.3 Quản lý dữ liệu LMS</span>
+                  <span className="text-[14px]">Quản lý dữ liệu LMS</span>
                 </button>
 
                 <button
@@ -338,7 +338,7 @@ export default function App() {
                   }`}
                 >
                   <span className="material-symbols-outlined text-[20px]">speed</span>
-                  <span className="text-[14px]">4.4 Giám sát & Cấu hình AI</span>
+                  <span className="text-[14px]">Giám sát & Cấu hình AI</span>
                 </button>
               </>
             )}
