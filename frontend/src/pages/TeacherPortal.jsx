@@ -5,7 +5,8 @@ import {
   fetchAdvisingLogs, 
   createAdvisingLog, 
   simulateInterventionApi,
-  downloadTeacherRiskExcelUrl 
+  downloadTeacherRiskExcelUrl,
+  fetchStudentLearningPlan
 } from '../services/api';
 
 export default function TeacherPortal({ user, activeTab, onTabChange }) {
@@ -154,6 +155,26 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
     }
     loadLogs();
   }, [activeTab]);
+
+  // Load real-time learning plan & tasks progress for selectedStudent
+  const [studentPlan, setStudentPlan] = useState(null);
+  const [loadingPlan, setLoadingPlan] = useState(false);
+
+  useEffect(() => {
+    async function loadStudentPlan() {
+      if (!selectedStudent || !selectedCourse) return;
+      setLoadingPlan(true);
+      try {
+        const data = await fetchStudentLearningPlan(selectedStudent.id, selectedCourse);
+        setStudentPlan(data);
+      } catch (err) {
+        setStudentPlan(null);
+      } finally {
+        setLoadingPlan(false);
+      }
+    }
+    loadStudentPlan();
+  }, [selectedStudent, selectedCourse]);
 
   // Run What-If simulation with real backend API
   const handleSimulate = async (att, qz, miss) => {
@@ -1001,6 +1022,145 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                 <span>Dữ liệu được cập nhật tự động từ hệ thống LMS và phòng máy thực hành lúc 08:00 sáng nay.</span>
               </div>
             </div>
+          </div>
+
+          {/* CARD: TIẾN ĐỘ THỰC HIỆN LỘ TRÌNH PHỤC HỒI CỦA SINH VIÊN (LIVE TASK TRACKING) */}
+          <div className="bg-surface-container-lowest p-6 rounded-2xl shadow-sm border border-surface-container space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-surface-container pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-secondary-fixed/40 text-secondary flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[26px]">checklist_rtl</span>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-[17px] font-bold text-primary">Tiến độ Lộ trình Phục hồi Học tập của Sinh viên</h3>
+                    {studentPlan && (
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        studentPlan.progressPercent === 100 
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' 
+                          : studentPlan.progressPercent >= 50 
+                          ? 'bg-amber-100 text-amber-800' 
+                          : 'bg-error-container text-error'
+                      }`}>
+                        {studentPlan.completedCount}/{studentPlan.totalTasks} nhiệm vụ ({studentPlan.progressPercent}%)
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-outline mt-0.5">
+                    Đồng bộ thời gian thực từ cơ sở dữ liệu: Theo dõi các bài tập bù, quiz luyện tập và buổi phụ đạo mà {selectedStudent.name} đã hoàn thành
+                  </p>
+                </div>
+              </div>
+
+              {studentPlan?.tasks?.length > 0 && (
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="text-right">
+                    <div className="text-[11px] font-bold text-outline uppercase tracking-wider">Tiến độ hoàn thành</div>
+                    <div className="text-[16px] font-bold font-mono text-primary">{studentPlan.progressPercent}%</div>
+                  </div>
+                  <div className="w-32 sm:w-40 bg-surface-container h-2.5 rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        studentPlan.progressPercent === 100 ? 'bg-emerald-600' : 'bg-secondary'
+                      }`} 
+                      style={{ width: `${studentPlan.progressPercent}%` }}
+                    ></div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Quick Action Banner when Tasks are Completed */}
+            {studentPlan && studentPlan.progressPercent === 100 && (
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="material-symbols-outlined text-emerald-700 text-[24px]">verified</span>
+                  <div>
+                    <span className="text-[13px] font-bold text-emerald-900 block">
+                      Sinh viên đã tích chọn hoàn tất 100% nhiệm vụ trong lộ trình!
+                    </span>
+                    <span className="text-[12px] text-emerald-700">
+                      Sinh viên đã nộp bài Lab bù và hoàn thành bài Quiz. Giảng viên có thể kiểm tra bài nộp và cập nhật đánh giá vào Sổ tư vấn.
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewLog({
+                      studentId: selectedStudent.id,
+                      type: 'Đã hoàn thành lộ trình phục hồi',
+                      note: `Sinh viên ${selectedStudent.name} (${selectedStudent.id}) đã hoàn thành 100% các nhiệm vụ học tập môn ${selectedCourse}. Giảng viên xác nhận tiến độ tích cực và sẵn sàng chấm điểm bài nộp bù.`
+                    });
+                    onTabChange('advising');
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-xs"
+                >
+                  <span className="material-symbols-outlined text-[16px]">post_add</span>
+                  <span>Ghi nhận vào Sổ tư vấn</span>
+                </button>
+              </div>
+            )}
+
+            {/* Tasks Grid */}
+            {loadingPlan ? (
+              <div className="py-8 text-center text-outline text-[13px]">
+                <span className="material-symbols-outlined text-[24px] animate-spin text-primary">sync</span>
+                <p className="mt-1">Đang tải dữ liệu tiến độ thực hiện từ CSDL...</p>
+              </div>
+            ) : studentPlan && studentPlan.tasks && studentPlan.tasks.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                {studentPlan.tasks.map((task) => (
+                  <div 
+                    key={task.id}
+                    className={`p-3.5 rounded-xl border flex items-start gap-3 transition-all ${
+                      task.completed 
+                        ? 'bg-emerald-50/40 border-emerald-200' 
+                        : 'bg-surface-container-low/40 border-surface-container'
+                    }`}
+                  >
+                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                      task.completed 
+                        ? 'bg-emerald-600 text-white' 
+                        : 'bg-surface-container text-outline'
+                    }`}>
+                      <span className="material-symbols-outlined text-[18px]">
+                        {task.completed ? 'check_circle' : 'pending'}
+                      </span>
+                    </div>
+
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`text-[13px] font-bold truncate ${task.completed ? 'text-on-surface' : 'text-on-surface'}`}>
+                          {task.title}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                          task.completed 
+                            ? 'bg-emerald-100 text-emerald-800' 
+                            : task.priority === 'urgent'
+                            ? 'bg-error-container text-error'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          {task.completed ? '✓ Đã xong' : task.priority === 'urgent' ? 'Khẩn cấp' : 'Ưu tiên'}
+                        </span>
+                      </div>
+                      <p className="text-[12px] text-on-surface-variant line-clamp-2">
+                        {task.description}
+                      </p>
+                      <div className="flex items-center gap-3 text-[11px] text-outline pt-1">
+                        <span>Hạn chót: {task.deadline}</span>
+                        <span>•</span>
+                        <span className="font-semibold text-secondary">{task.points}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-6 text-center text-outline text-[13px] bg-surface-container-low/30 rounded-xl">
+                Chưa có lộ trình can thiệp nào được kích hoạt cho sinh viên này ở học phần {selectedCourse}.
+              </div>
+            )}
           </div>
         </div>
       )}
