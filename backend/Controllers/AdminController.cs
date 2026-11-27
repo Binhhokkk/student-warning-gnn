@@ -222,7 +222,7 @@ namespace AcademicWarningApi.Controllers
             using var stream = new MemoryStream();
             workbook.SaveAs(stream);
             var content = stream.ToArray();
-            return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Mau_Nhap_Tai_Khoan_EduTrackAI.xlsx");
+            return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Mau_Nhap_Tai_Khoan_AcademicSentinel.xlsx");
         }
 
         /// <summary>
@@ -1595,7 +1595,7 @@ namespace AcademicWarningApi.Controllers
                 .Font.SetBold().Font.SetFontSize(15).Font.SetFontColor(XLColor.Navy)
                 .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
 
-            ws.Cell(2, 1).Value = $"Thời điểm xuất báo cáo: {DateTime.Now:dd/MM/yyyy HH:mm} • Hệ thống EduTrack AI";
+            ws.Cell(2, 1).Value = $"Thời điểm xuất báo cáo: {DateTime.Now:dd/MM/yyyy HH:mm} • Hệ thống Academic Sentinel";
             ws.Range(2, 1, 2, 9).Merge().Style
                 .Font.SetItalic().Font.SetFontSize(10).Font.SetFontColor(XLColor.Gray)
                 .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);

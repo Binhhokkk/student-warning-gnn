@@ -138,8 +138,8 @@ export default function App() {
               <span className="material-symbols-outlined text-[22px]">auto_awesome</span>
             </div>
             <div className="flex flex-col">
-              <span className="text-[18px] font-bold text-primary leading-tight tracking-tight">EduTrack AI</span>
-              <span className="text-[10px] text-outline tracking-wider uppercase font-bold">Academic Sentinel</span>
+              <span className="text-[18px] font-bold text-primary leading-tight tracking-tight">Academic Sentinel</span>
+              <span className="text-[10px] text-outline tracking-wider uppercase font-bold">Early Warning System</span>
             </div>
           </div>
 

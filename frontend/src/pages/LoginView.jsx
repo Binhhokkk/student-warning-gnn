@@ -78,7 +78,7 @@ export default function LoginView({ onLogin }) {
           <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center text-on-primary shadow-md">
             <span className="material-symbols-outlined text-[32px]">auto_awesome</span>
           </div>
-          <h1 className="text-[26px] font-bold text-primary tracking-tight">EduTrack AI</h1>
+          <h1 className="text-[26px] font-bold text-primary tracking-tight">Academic Sentinel</h1>
           <p className="text-[13px] text-on-surface-variant">
             Hệ thống Cảnh báo Sớm Học vụ & Đề xuất Lộ trình Cá nhân hóa
           </p>
