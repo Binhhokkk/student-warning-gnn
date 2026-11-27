@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
+  fetchStudentDashboard,
+  fetchStudentAssessment,
   fetchStudentLearningPlan, 
   updateProgressApi, 
   fetchStudentNotifications, 
@@ -39,9 +41,8 @@ export default function StudentPortal({ user, activeTab, onTabChange }) {
       try {
         const studentId = user?.studentId || user?.username || 'SV2026101';
         setLoading(true);
-        const res = await fetch(`http://localhost:5000/api/student/${studentId}/dashboard`);
-        if (res.ok) {
-          const data = await res.json();
+        const data = await fetchStudentDashboard(studentId);
+        if (data) {
           setDashboardData(data.student);
           const list = data.courses || [];
           setCourses(list);
@@ -67,9 +68,8 @@ export default function StudentPortal({ user, activeTab, onTabChange }) {
       try {
         const studentId = user?.studentId || user?.username || 'SV2026101';
         setLoadingAssessment(true);
-        const res = await fetch(`http://localhost:5000/api/student/${studentId}/assessment/${selectedCourseId}`);
-        if (res.ok) {
-          const data = await res.json();
+        const data = await fetchStudentAssessment(studentId, selectedCourseId);
+        if (data) {
           setAssessmentData(data);
         }
       } catch (err) {
