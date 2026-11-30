@@ -139,6 +139,50 @@ export default function App() {
     return <LoginView onLogin={handleLoginSuccess} />;
   }
 
+  // Lấy thông tin tiêu đề và icon của Tab hiện tại để hiển thị trên thanh Header
+  const getActiveTabInfo = () => {
+    if (currentUser?.role === 'student') {
+      switch (studentTab) {
+        case 'courses':
+          return { title: 'Chi tiết học phần', icon: 'menu_book', subtitle: 'Danh sách môn học & Tình trạng điểm số' };
+        case 'pathway':
+          return { title: 'Lộ trình học tập', icon: 'alt_route', subtitle: 'Kế hoạch hành động & Nhiệm vụ phục hồi cá nhân hóa' };
+        case 'history':
+          return { title: 'Thông báo & Lịch sử', icon: 'notifications_active', subtitle: 'Nhật ký cảnh báo học vụ' };
+        case 'overview':
+        default:
+          return { title: 'Dashboard — Tổng quan', icon: 'dashboard', subtitle: 'Học kỳ 2 • 2024 - 2025' };
+      }
+    } else if (currentUser?.role === 'teacher') {
+      switch (teacherTab) {
+        case 'students':
+          return { title: 'Quản lý DS Sinh viên', icon: 'group', subtitle: 'Lọc nguy cơ AI & Can thiệp học tập' };
+        case 'analysis':
+          return { title: 'Phân tích & What-If', icon: 'tune', subtitle: 'Mô phỏng can thiệp & Phân rã nguyên nhân TreeSHAP' };
+        case 'advising':
+          return { title: 'Sổ tay Cố vấn học vụ', icon: 'assignment', subtitle: 'Ghi chú tư vấn & Biên bản cam kết' };
+        case 'dashboard':
+        default:
+          return { title: 'Dashboard Giảng viên', icon: 'monitoring', subtitle: 'Giám sát tổng quan rủi ro học phần' };
+      }
+    } else if (currentUser?.role === 'admin') {
+      switch (adminTab) {
+        case 'courses':
+          return { title: 'Học phần & Lớp học', icon: 'school', subtitle: 'Danh mục môn học & Phân công giảng dạy' };
+        case 'data':
+          return { title: 'Quản lý dữ liệu LMS', icon: 'upload_file', subtitle: 'Nạp log tương tác Moodle/Canvas & Kiểm định MOD05' };
+        case 'monitoring':
+          return { title: 'Giám sát & Cấu hình AI', icon: 'speed', subtitle: 'Hiệu năng Benchmark mô hình XGBoost & Random Forest' };
+        case 'accounts':
+        default:
+          return { title: 'Tài khoản & Phân quyền', icon: 'manage_accounts', subtitle: 'Quản trị tài khoản người dùng & Phân quyền RBAC' };
+      }
+    }
+    return { title: 'Bảng Điều Khiển', icon: 'dashboard', subtitle: 'Hệ thống quản lý học vụ' };
+  };
+
+  const currentTabInfo = getActiveTabInfo();
+
   return (
     <div className="bg-surface font-body-md text-body-md text-on-surface min-h-screen">
       {/* SIDEBAR NAVIGATION (STITCH THEME) */}
@@ -389,12 +433,18 @@ export default function App() {
       <div className="pl-72">
         {/* TOP FIXED HEADER */}
         <header className="fixed top-0 left-72 right-0 h-16 bg-surface/90 backdrop-blur-xl z-40 flex items-center justify-between px-8 border-b border-surface-container shadow-xs">
-          {/* Header Branding & Academic Context */}
-          <div className="flex items-center gap-2.5 text-on-surface-variant text-[13px]">
-            <span className="material-symbols-outlined text-primary text-[22px]">school</span>
+          {/* Header Active Tab Title */}
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shadow-xs">
+              <span className="material-symbols-outlined text-[20px]">{currentTabInfo.icon}</span>
+            </div>
             <div className="flex flex-col">
-              <span className="font-bold text-on-surface text-[14px] leading-tight">Academic Sentinel</span>
-              <span className="text-[11px] text-outline">Hệ thống Cảnh báo Sớm Nguy cơ Học tập • Học kỳ 2 • 2024 - 2025</span>
+              <span className="font-bold text-on-surface text-[16px] tracking-tight leading-tight">
+                {currentTabInfo.title}
+              </span>
+              <span className="text-[11px] text-outline font-medium">
+                {currentTabInfo.subtitle}
+              </span>
             </div>
           </div>
 
