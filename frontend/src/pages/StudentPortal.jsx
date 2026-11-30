@@ -69,8 +69,11 @@ export default function StudentPortal({
           setCourses(list);
           setHighestRiskBanner(data.highestRiskBanner);
           if (list.length > 0) {
-            setSelectedCourseId(list[0].id);
-            setPathwayCourseId(list[0].id);
+            // Tự động ưu tiên học phần có nguy cơ cao nhất cần can thiệp gấp
+            const highRiskCourse = data.highestRiskBanner?.courseId || 
+              (list.slice().sort((a, b) => (b.risk || 0) - (a.risk || 0))[0]?.id) || list[0].id;
+            setSelectedCourseId(highRiskCourse);
+            setPathwayCourseId(highRiskCourse);
           }
         }
       } catch (err) {

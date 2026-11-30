@@ -1,0 +1,293 @@
+' ==============================================================================
+' ACADEMIC SENTINEL - SƠ ĐỒ HỆ THỐNG ĐƠN SẮC (MONOCHROME - 1 MÀU ĐEN TRẮNG)
+' Sử dụng cho: draw.io (Insert -> Advanced -> PlantUML) hoặc PlantUML Editor
+' ==============================================================================
+
+' ------------------------------------------------------------------------------
+' SƠ ĐỒ 1: SƠ ĐỒ HOẠT ĐỘNG CỦA HỆ THỐNG (ACTIVITY DIAGRAM - HÌNH 3.1)
+' ------------------------------------------------------------------------------
+@startuml hinh_3_1_so_do_hoat_dong
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 12
+skinparam ActivityBorderThickness 1.2
+skinparam ArrowThickness 1.2
+
+title HÌNH 3.1 - SƠ ĐỒ HOẠT ĐỘNG CỦA HỆ THỐNG ACADEMIC SENTINEL
+
+start
+:Tiếp nhận dữ liệu học tập\n(File log LMS CSV / Excel);
+
+if (Dữ liệu hợp lệ?\n(Chuẩn MOD05 & tồn tại mã SV/môn)) then (Không)
+  :Bóc tách chi tiết các dòng lỗi;
+  :Xuất file báo cáo lỗi định dạng .csv;
+  :Thông báo lỗi cho Ban Quản trị;
+  stop
+else (Có)
+  :Nạp các dòng dữ liệu hợp lệ vào SQL Server\n(Lưu LearningRecords & DataImportLogs);
+  :Trích xuất 5 đặc trưng học tập cốt lõi\n(total_clicks, mean_clicks, active_days, avg_score, assessments);
+  :Gửi yêu cầu phân tích đến AI Service (FastAPI);\n
+  :Mô hình XGBoost & Random Forest suy luận xác suất P(Risk)\nvà TreeSHAP bóc tách nguyên nhân rủi ro;
+  
+  if (Xác suất rủi ro >= 65%?\n(Mức Nguy Cơ Cao)) then (Không)
+    :Cập nhật trạng thái vùng An toàn / Trung bình;
+    :Giảng viên theo dõi định kỳ trên Dashboard;
+  else (Có)
+    :Tự động kích hoạt Lộ trình phục hồi 4 tuần (LearningPlan);
+    :Gửi thông báo cảnh báo đỏ khẩn cấp đến Giảng viên và Sinh viên;
+    :Giảng viên mở What-If Simulator mô phỏng can thiệp;\n
+    :Cố vấn học tập ghi Sổ tư vấn & giao bài tập cứu vãn;
+    :Sinh viên tích chọn hoàn thành nhiệm vụ phục hồi;
+    :Hệ thống đồng bộ tiến độ thời gian thực lên Giảng viên;
+  endif
+endif
+
+stop
+@enduml
+
+' ------------------------------------------------------------------------------
+' SƠ ĐỒ 2: DIAGRAM TỔNG THỂ CƠ SỞ DỮ LIỆU (DATABASE ERD - HÌNH 3.2)
+' ------------------------------------------------------------------------------
+@startuml hinh_3_2_database_erd
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 11
+skinparam classAttributeIconSize 0
+
+title HÌNH 3.2 - DIAGRAM TỔNG THỂ CƠ SỞ DỮ LIỆU (DATABASE ERD - SQL SERVER)
+
+entity "Users" as Users {
+  * **UserId** : INT <<PK>>
+  --
+  * Username : VARCHAR(50)
+  * FullName : NVARCHAR(100)
+  * Email : VARCHAR(100)
+  * PasswordHash : VARCHAR(255)
+  * IsActive : BIT
+  * CreatedAt : DATETIME
+}
+
+entity "Roles" as Roles {
+  * **RoleId** : INT <<PK>>
+  --
+  * RoleName : VARCHAR(50)
+  * Description : NVARCHAR(255)
+}
+
+entity "UserRoles" as UserRoles {
+  * **Id** : INT <<PK>>
+  --
+  * UserId : INT <<FK>>
+  * RoleId : INT <<FK>>
+  * AssignedAt : DATETIME
+}
+
+entity "Classes" as Classes {
+  * **ClassId** : INT <<PK>>
+  --
+  * ClassCode : VARCHAR(50)
+  * ClassName : NVARCHAR(100)
+  * AcademicYear : VARCHAR(20)
+}
+
+entity "Students" as Students {
+  * **StudentId** : INT <<PK>>
+  --
+  * UserId : INT <<FK>>
+  * ClassId : INT <<FK>>
+  * StudentCode : VARCHAR(50)
+  * EnrollmentYear : INT
+  * Status : NVARCHAR(50)
+}
+
+entity "Teachers" as Teachers {
+  * **TeacherId** : INT <<PK>>
+  --
+  * UserId : INT <<FK>>
+  * TeacherCode : VARCHAR(50)
+  * Department : NVARCHAR(100)
+  * AcademicDegree : NVARCHAR(50)
+}
+
+entity "Courses" as Courses {
+  * **CourseId** : VARCHAR(50) <<PK>>
+  --
+  * CourseCode : VARCHAR(50)
+  * CourseName : NVARCHAR(150)
+  * Credits : INT
+  * Department : NVARCHAR(100)
+}
+
+entity "CourseOfferings" as CourseOfferings {
+  * **OfferingId** : INT <<PK>>
+  --
+  * CourseId : VARCHAR(50) <<FK>>
+  * TeacherId : INT <<FK>>
+  * Semester : VARCHAR(20)
+  * AcademicYear : VARCHAR(20)
+  * MaxEnrollment : INT
+}
+
+entity "Enrollments" as Enrollments {
+  * **EnrollmentId** : INT <<PK>>
+  --
+  * StudentId : INT <<FK>>
+  * OfferingId : INT <<FK>>
+  * EnrollmentDate : DATETIME
+  * Result : NVARCHAR(50)
+  * FinalGrade : FLOAT
+}
+
+entity "LearningRecords" as LearningRecords {
+  * **RecordId** : INT <<PK>>
+  --
+  * EnrollmentId : INT <<FK>>
+  * AttendanceRate : FLOAT
+  * QuizAvg : FLOAT
+  * AssignmentCompletion : FLOAT
+  * MissingAssignment : INT
+  * LMSLoginCount : INT
+  * LMSActiveDays : INT
+  * RecordedAt : DATETIME
+}
+
+entity "RiskAssessments" as RiskAssessments {
+  * **AssessmentId** : INT <<PK>>
+  --
+  * EnrollmentId : INT <<FK>>
+  * RiskScore : FLOAT
+  * RiskLevel : NVARCHAR(50)
+  * PredictionLabel : NVARCHAR(100)
+  * AlgorithmUsed : VARCHAR(50)
+  * TopFactorsJson : NVARCHAR(MAX)
+  * AssessedAt : DATETIME
+}
+
+entity "LearningPlans" as LearningPlans {
+  * **PlanId** : INT <<PK>>
+  --
+  * EnrollmentId : INT <<FK>>
+  * PlanTitle : NVARCHAR(200)
+  * RiskLevel : NVARCHAR(50)
+  * TotalEstimatedHours : INT
+  * AdvisorRecommendation : NVARCHAR(MAX)
+  * CreatedAt : DATETIME
+}
+
+entity "LearningPlanTasks" as LearningPlanTasks {
+  * **TaskId** : INT <<PK>>
+  --
+  * PlanId : INT <<FK>>
+  * WeekNumber : INT
+  * TaskName : NVARCHAR(255)
+  * TaskType : VARCHAR(50)
+  * TargetHours : INT
+  * IsCompleted : BIT
+  * CompletedAt : DATETIME
+}
+
+entity "AdvisingNotes" as AdvisingNotes {
+  * **NoteId** : INT <<PK>>
+  --
+  * EnrollmentId : INT <<FK>>
+  * TeacherId : INT <<FK>>
+  * MeetingDate : DATETIME
+  * Content : NVARCHAR(MAX)
+  * InterventionType : NVARCHAR(100)
+  * CreatedAt : DATETIME
+}
+
+entity "DataImportLogs" as DataImportLogs {
+  * **ImportId** : INT <<PK>>
+  --
+  * UploadedBy : INT <<FK>>
+  * FileName : NVARCHAR(255)
+  * TotalRows : INT
+  * ValidRows : INT
+  * ErrorRows : INT
+  * Status : NVARCHAR(50)
+  * ImportedAt : DATETIME
+}
+
+' Relationships
+Users ||--o{ UserRoles : "1 : N"
+Roles ||--o{ UserRoles : "1 : N"
+Users ||--o| Students : "1 : 1"
+Users ||--o| Teachers : "1 : 1"
+Classes ||--o{ Students : "1 : N"
+Courses ||--o{ CourseOfferings : "1 : N"
+Teachers ||--o{ CourseOfferings : "1 : N"
+Students ||--o{ Enrollments : "1 : N"
+CourseOfferings ||--o{ Enrollments : "1 : N"
+Enrollments ||--o{ LearningRecords : "1 : N"
+Enrollments ||--o{ RiskAssessments : "1 : N"
+Enrollments ||--o| LearningPlans : "1 : 1"
+LearningPlans ||--o{ LearningPlanTasks : "1 : N"
+Enrollments ||--o{ AdvisingNotes : "1 : N"
+Teachers ||--o{ AdvisingNotes : "1 : N"
+Users ||--o{ DataImportLogs : "1 : N"
+
+@enduml
+
+' ------------------------------------------------------------------------------
+' SƠ ĐỒ 3: SƠ ĐỒ KIẾN TRÚC TỔNG THỂ HỆ THỐNG (SYSTEM ARCHITECTURE - HÌNH 3.3)
+' ------------------------------------------------------------------------------
+@startuml hinh_3_3_so_do_kien_truc
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 11
+
+title HÌNH 3.3 - SƠ ĐỒ KIẾN TRÚC VI DỊCH VỤ TỔNG THỂ HỆ THỐNG ACADEMIC SENTINEL
+
+package "1. TẦNG GIAO DIỆN (CLIENT - REACT 18 & VITE SPA)" {
+  [Student Portal\n(Theo dõi học tập & Lộ trình 4 tuần)] as Client_Student
+  [Teacher Portal\n(Dashboard, Lọc rủi ro & What-If Simulator)] as Client_Teacher
+  [Admin Portal\n(Phân quyền, Quản lý môn & Nạp dữ liệu LMS)] as Client_Admin
+}
+
+cloud "INTERNET / CLOUDFLARE TUNNEL (HTTPS SSL/TLS)" as CloudGateway
+
+package "2. TẦNG NGHIỆP VỤ (BACKEND API - ASP.NET CORE .NET 10)" {
+  [Auth & Security Service\n(JWT Bearer, BCrypt, RBAC)] as Backend_Auth
+  [Core Business Controllers\n(Student, Teacher, Admin Controllers)] as Backend_Ctrl
+  [Data Processing Engine\n(ClosedXML Excel, MOD05 CSV Engine)] as Backend_Data
+}
+
+package "3. TẦNG TRÍ TUỆ NHÂN TẠO (AI SERVICE - PYTHON FASTAPI PORT 8000)" {
+  [XGBoost Classifier Model\n(Gradient Boosting - 85.89% Acc / 93.72% AUC)] as AI_XGB
+  [Random Forest Classifier Model\n(Bagging Ensemble - 85.74% Acc / 93.65% AUC)] as AI_RF
+  [TreeSHAP Feature Attribution\n(Explainable AI - XAI Engine)] as AI_SHAP
+  [Bidirectional What-If Simulator\n(Mô phỏng can thiệp 2 chiều)] as AI_WhatIf
+}
+
+database "4. TẦNG CƠ SỞ DỮ LIỆU (SQL SERVER 2022)" {
+  folder "AcademicWarningDb (Chuẩn 3NF)" {
+    [Users, Roles, UserRoles, Classes, Students, Teachers] as DB_Auth
+    [Courses, CourseOfferings, Enrollments] as DB_Edu
+    [LearningRecords, RiskAssessments] as DB_AI
+    [LearningPlans, LearningPlanTasks, AdvisingNotes, DataImportLogs] as DB_Intervene
+  }
+}
+
+' Connections
+Client_Student --> CloudGateway
+Client_Teacher --> CloudGateway
+Client_Admin --> CloudGateway
+
+CloudGateway --> Backend_Auth : JSON Web Token
+CloudGateway --> Backend_Ctrl : RESTful API Requests
+
+Backend_Ctrl --> AI_XGB : HTTP POST /predict
+Backend_Ctrl --> AI_WhatIf : HTTP POST /simulate-intervention
+Backend_Ctrl --> AI_SHAP : XAI Attribution
+
+Backend_Auth --> DB_Auth : Entity Framework Core 10
+Backend_Ctrl --> DB_Edu
+Backend_Ctrl --> DB_AI
+Backend_Ctrl --> DB_Intervene
+Backend_Data --> DB_AI : Bulk Import Valid Records
+
+@enduml

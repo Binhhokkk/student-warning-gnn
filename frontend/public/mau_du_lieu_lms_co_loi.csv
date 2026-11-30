@@ -1,0 +1,4 @@
+studentCode,courseCode,attendanceRate,quizAvg,assignComp,missingAssign,logins,activeDays
+SV2026101,IT3011,85,7.5,90,0,25,18
+SV9999999,IT3011,70,6.0,80,1,15,10
+SV2023113,IT3011,92,15.0,95,0,32,25

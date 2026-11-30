@@ -57,3 +57,6 @@ ai-service/data/processed/*
 .DS_Store
 Thumbs.db
 .gemini/
+~$*.docx
+~*.tmp
+*.tmp

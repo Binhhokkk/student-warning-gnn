@@ -1,0 +1,282 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" modified="2026-11-30T03:30:00.000Z" agent="AcademicSentinel" version="24.0.0" type="device">
+  <diagram name="Hình 3.1 - Hoạt động hệ thống" id="diag_activity">
+    <mxGraphModel dx="1422" dy="798" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="850" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="act_1" value="Tiếp nhận dữ liệu&#10;học tập (Log LMS)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="50" y="150" width="130" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="act_d1" value="Dữ liệu&#10;hợp lệ?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="220" y="140" width="120" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="act_err1" value="Bóc tách chi tiết dòng lỗi&#10;&amp; Xuất file báo cáo .csv" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="220" y="270" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="act_err2" value="Thông báo lỗi định dạng&#10;cho Quản trị viên" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="220" y="370" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="act_2" value="Nạp dữ liệu vào&#10;SQL Server" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="380" y="150" width="130" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="act_3" value="Trích xuất 5 đặc trưng&#10;học tập cốt lõi" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="550" y="150" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="act_4" value="AI Service (FastAPI)&#10;XGBoost &amp; Random Forest&#10;suy luận xác suất P(Risk)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="730" y="145" width="160" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="act_d2" value="Xác suất rủi ro&#10;&gt;= 65%?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="930" y="140" width="130" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="act_safe" value="Ghi nhận trạng thái&#10;An toàn / Trung bình" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="150" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="act_plan" value="Tự động kích hoạt&#10;Lộ trình can thiệp 4 tuần" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="925" y="270" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="act_notify" value="Gửi cảnh báo đỏ đến&#10;Giảng viên &amp; Sinh viên" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="925" y="370" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="act_sim" value="Giảng viên mô phỏng What-If&#10;&amp; Cập nhật Sổ tư vấn" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="920" y="470" width="150" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="act_task" value="Sinh viên hoàn thành&#10;nhiệm vụ &amp; cập nhật tiến độ" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="920" y="570" width="150" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="act_end" value="Kết thúc" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="550" y="680" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_1" target="act_d1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="Không" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_d1" target="act_err1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_err1" target="act_err2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_err2" target="act_end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="Có" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_d1" target="act_2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_2" target="act_3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_3" target="act_4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_4" target="act_d2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="Không" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_d2" target="act_safe">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_safe" target="act_end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="Có" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_d2" target="act_plan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_plan" target="act_notify">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_notify" target="act_sim">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_sim" target="act_task">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="act_task" target="act_end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Hình 3.2 - Cơ sở dữ liệu ERD" id="diag_erd">
+    <mxGraphModel dx="1422" dy="798" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="tbl_users" value="&lt;b&gt;Users&lt;/b&gt;&lt;hr&gt;[PK] UserId : INT&lt;br&gt;Username : VARCHAR(50)&lt;br&gt;FullName : NVARCHAR(100)&lt;br&gt;Email : VARCHAR(100)&lt;br&gt;PasswordHash : VARCHAR(255)&lt;br&gt;IsActive : BIT" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="50" width="160" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_roles" value="&lt;b&gt;Roles&lt;/b&gt;&lt;hr&gt;[PK] RoleId : INT&lt;br&gt;RoleName : VARCHAR(50)&lt;br&gt;Description : NVARCHAR(255)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="250" y="50" width="150" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_userroles" value="&lt;b&gt;UserRoles&lt;/b&gt;&lt;hr&gt;[PK] Id : INT&lt;br&gt;[FK] UserId : INT&lt;br&gt;[FK] RoleId : INT&lt;br&gt;AssignedAt : DATETIME" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="150" y="210" width="150" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_students" value="&lt;b&gt;Students&lt;/b&gt;&lt;hr&gt;[PK] StudentId : INT&lt;br&gt;[FK] UserId : INT&lt;br&gt;[FK] ClassId : INT&lt;br&gt;StudentCode : VARCHAR(50)&lt;br&gt;Status : NVARCHAR(50)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="360" width="160" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_teachers" value="&lt;b&gt;Teachers&lt;/b&gt;&lt;hr&gt;[PK] TeacherId : INT&lt;br&gt;[FK] UserId : INT&lt;br&gt;TeacherCode : VARCHAR(50)&lt;br&gt;Department : NVARCHAR(100)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="250" y="360" width="160" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_classes" value="&lt;b&gt;Classes&lt;/b&gt;&lt;hr&gt;[PK] ClassId : INT&lt;br&gt;ClassCode : VARCHAR(50)&lt;br&gt;ClassName : NVARCHAR(100)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="530" width="150" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_courses" value="&lt;b&gt;Courses&lt;/b&gt;&lt;hr&gt;[PK] CourseId : VARCHAR(50)&lt;br&gt;CourseCode : VARCHAR(50)&lt;br&gt;CourseName : NVARCHAR(150)&lt;br&gt;Credits : INT" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="480" y="50" width="160" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_courseofferings" value="&lt;b&gt;CourseOfferings&lt;/b&gt;&lt;hr&gt;[PK] OfferingId : INT&lt;br&gt;[FK] CourseId : VARCHAR(50)&lt;br&gt;[FK] TeacherId : INT&lt;br&gt;Semester : VARCHAR(20)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="480" y="220" width="170" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_enrollments" value="&lt;b&gt;Enrollments&lt;/b&gt;&lt;hr&gt;[PK] EnrollmentId : INT&lt;br&gt;[FK] StudentId : INT&lt;br&gt;[FK] OfferingId : INT&lt;br&gt;Result : NVARCHAR(50)&lt;br&gt;FinalGrade : FLOAT" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="480" y="390" width="170" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_records" value="&lt;b&gt;LearningRecords&lt;/b&gt;&lt;hr&gt;[PK] RecordId : INT&lt;br&gt;[FK] EnrollmentId : INT&lt;br&gt;AttendanceRate : FLOAT&lt;br&gt;QuizAvg : FLOAT&lt;br&gt;AssignmentCompletion : FLOAT&lt;br&gt;LMSLoginCount : INT&lt;br&gt;LMSActiveDays : INT" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="740" y="180" width="180" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_risk" value="&lt;b&gt;RiskAssessments&lt;/b&gt;&lt;hr&gt;[PK] AssessmentId : INT&lt;br&gt;[FK] EnrollmentId : INT&lt;br&gt;RiskScore : FLOAT&lt;br&gt;RiskLevel : NVARCHAR(50)&lt;br&gt;AlgorithmUsed : VARCHAR(50)&lt;br&gt;TopFactorsJson : NVARCHAR(MAX)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="740" y="370" width="180" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_plans" value="&lt;b&gt;LearningPlans&lt;/b&gt;&lt;hr&gt;[PK] PlanId : INT&lt;br&gt;[FK] EnrollmentId : INT&lt;br&gt;PlanTitle : NVARCHAR(200)&lt;br&gt;RiskLevel : NVARCHAR(50)&lt;br&gt;TotalEstimatedHours : INT" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="740" y="540" width="180" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_tasks" value="&lt;b&gt;LearningPlanTasks&lt;/b&gt;&lt;hr&gt;[PK] TaskId : INT&lt;br&gt;[FK] PlanId : INT&lt;br&gt;WeekNumber : INT&lt;br&gt;TaskName : NVARCHAR(255)&lt;br&gt;IsCompleted : BIT" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="980" y="540" width="170" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_advising" value="&lt;b&gt;AdvisingNotes&lt;/b&gt;&lt;hr&gt;[PK] NoteId : INT&lt;br&gt;[FK] EnrollmentId : INT&lt;br&gt;[FK] TeacherId : INT&lt;br&gt;MeetingDate : DATETIME&lt;br&gt;Content : NVARCHAR(MAX)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="480" y="570" width="170" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_logs" value="&lt;b&gt;DataImportLogs&lt;/b&gt;&lt;hr&gt;[PK] ImportId : INT&lt;br&gt;[FK] UploadedBy : INT&lt;br&gt;FileName : NVARCHAR(255)&lt;br&gt;TotalRows : INT&lt;br&gt;ValidRows : INT" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=left;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="660" width="160" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e1" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_users" target="tbl_userroles">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e2" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_roles" target="tbl_userroles">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e3" value="1:1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_users" target="tbl_students">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e4" value="1:1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_users" target="tbl_teachers">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e5" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_classes" target="tbl_students">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e6" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_courses" target="tbl_courseofferings">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e7" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_teachers" target="tbl_courseofferings">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e8" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_students" target="tbl_enrollments">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e9" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_courseofferings" target="tbl_enrollments">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e10" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_enrollments" target="tbl_records">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e11" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_enrollments" target="tbl_risk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e12" value="1:1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_enrollments" target="tbl_plans">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e13" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_plans" target="tbl_tasks">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e14" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_enrollments" target="tbl_advising">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e15" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_teachers" target="tbl_advising">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="erd_e16" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="tbl_users" target="tbl_logs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Hình 3.3 - Kiến trúc hệ thống" id="diag_arch">
+    <mxGraphModel dx="1422" dy="798" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="850" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="g_client" value="1. TẦNG GIAO DIỆN (CLIENT - REACT 18 &amp; VITE SPA)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;fontStyle=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="800" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="c_stu" value="Student Portal&#10;(Theo dõi học tập &amp; Lộ trình 4 tuần)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="230" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c_tea" value="Teacher Portal&#10;(Dashboard, Lọc rủi ro &amp; What-If)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="320" y="80" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c_adm" value="Admin Portal&#10;(Phân quyền &amp; Nạp dữ liệu LMS)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="590" y="80" width="230" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="g_gate" value="INTERNET / CLOUDFLARE TUNNEL (HTTPS SSL/TLS Reverse Proxy)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="150" y="190" width="580" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="g_be" value="2. TẦNG NGHIỆP VỤ (BACKEND API - ASP.NET CORE .NET 10)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;fontStyle=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="280" width="800" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="be_auth" value="Auth &amp; Security Service&#10;(JWT Bearer, BCrypt, RBAC)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="320" width="230" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="be_ctrl" value="Core Business Controllers&#10;(Student, Teacher, Admin APIs)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="320" y="320" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="be_data" value="Data Processing Engine&#10;(ClosedXML Excel, MOD05 CSV)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="590" y="320" width="230" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="g_ai" value="3. TẦNG TRÍ TUỆ NHÂN TẠO (AI SERVICE - PYTHON FASTAPI PORT 8000)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;fontStyle=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="900" y="280" width="380" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ai_xgb" value="XGBoost Classifier Model&#10;(Gradient Boosting - 85.89% Acc / 93.72% AUC)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="920" y="330" width="340" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="ai_rf" value="Random Forest Classifier Model&#10;(Bagging Ensemble - 85.74% Acc / 93.65% AUC)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="920" y="410" width="340" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="ai_shap" value="TreeSHAP Feature Attribution Engine&#10;(Bóc tách đóng góp rủi ro - Explainable AI)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="920" y="490" width="340" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="ai_whatif" value="Bidirectional What-If Simulator&#10;(Mô phỏng can thiệp 2 chiều thời gian thực)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="920" y="570" width="340" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="g_db" value="4. TẦNG CƠ SỞ DỮ LIỆU (MICROSOFT SQL SERVER 2022)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=13;fontStyle=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="450" width="800" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="db_auth" value="Phân quyền &amp; Người dùng&#10;(Users, Roles, UserRoles,&#10;Classes, Students, Teachers)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="60" y="500" width="230" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="db_edu" value="Đào tạo &amp; Học tập&#10;(Courses, CourseOfferings,&#10;Enrollments, LearningRecords)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="320" y="500" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="db_inter" value="Can thiệp &amp; Báo cáo&#10;(RiskAssessments, LearningPlans,&#10;LearningPlanTasks, AdvisingNotes, DataImportLogs)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="590" y="500" width="230" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ae1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="c_tea" target="g_gate">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ae2" value="RESTful API / JWT" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="g_gate" target="be_ctrl">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ae3" value="HTTP POST /predict" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="be_ctrl" target="ai_xgb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ae4" value="HTTP POST /simulate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="be_ctrl" target="ai_whatif">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ae5" value="Entity Framework Core" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="be_ctrl" target="db_edu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ae6" value="Entity Framework Core" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="be_auth" target="db_auth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ae7" value="Bulk Insert Valid Rows" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontFamily=Times New Roman;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="be_data" target="db_edu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

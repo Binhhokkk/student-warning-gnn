@@ -389,15 +389,12 @@ export default function App() {
       <div className="pl-72">
         {/* TOP FIXED HEADER */}
         <header className="fixed top-0 left-72 right-0 h-16 bg-surface/90 backdrop-blur-xl z-40 flex items-center justify-between px-8 border-b border-surface-container shadow-xs">
-          {/* Search Bar */}
-          <div className="flex items-center gap-3 flex-1 max-w-xl">
-            <div className="relative w-full">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
-              <input
-                className="w-full h-10 pl-10 pr-4 bg-surface-container-lowest rounded-xl text-[13px] text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-secondary/40 transition-all shadow-sm"
-                placeholder="Tìm kiếm môn học, mã sinh viên, giảng viên..."
-                type="text"
-              />
+          {/* Header Branding & Academic Context */}
+          <div className="flex items-center gap-2.5 text-on-surface-variant text-[13px]">
+            <span className="material-symbols-outlined text-primary text-[22px]">school</span>
+            <div className="flex flex-col">
+              <span className="font-bold text-on-surface text-[14px] leading-tight">Academic Sentinel</span>
+              <span className="text-[11px] text-outline">Hệ thống Cảnh báo Sớm Nguy cơ Học tập • Học kỳ 2 • 2024 - 2025</span>
             </div>
           </div>
 
