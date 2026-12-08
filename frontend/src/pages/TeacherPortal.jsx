@@ -404,9 +404,7 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                   onChange={(e) => setSelectedClass(e.target.value)}
                   className="px-4 py-2.5 rounded-xl bg-surface-container-low text-[13px] font-bold text-secondary border-none cursor-pointer focus:outline-none shadow-sm"
                 >
-                  <option value="all">
-                    {selectedCourse === 'all' ? `Tất cả các lớp (${availableClasses.length} lớp)` : `Tất cả các lớp (${availableClasses.length} lớp)`}
-                  </option>
+                  <option value="all">Tất cả các lớp</option>
                   {availableClasses.map(cls => (
                     <option key={cls.classCode || cls.classId} value={cls.classCode}>
                       Lớp {cls.classCode} ({cls.className})
