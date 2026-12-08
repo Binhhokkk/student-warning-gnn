@@ -414,6 +414,28 @@ export async function fetchAdminOfferings() {
   return res.json();
 }
 
+export async function createAdminClass(payload) {
+  const res = await authFetch(`${API_BASE_URL}/admin/classes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || 'Không thể tạo lớp học mới.');
+  return data;
+}
+
+export async function createAdminOffering(payload) {
+  const res = await authFetch(`${API_BASE_URL}/admin/offerings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || 'Không thể mở lớp & phân công giảng viên.');
+  return data;
+}
+
 export async function fetchImportHistory() {
   const res = await fetch(`${API_BASE_URL}/admin/data-batches/history`, {
     headers: getAuthHeaders(false)

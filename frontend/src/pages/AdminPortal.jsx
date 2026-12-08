@@ -14,6 +14,8 @@ import {
   fetchAdminClasses,
   fetchAdminTeachers,
   fetchAdminStudents,
+  createAdminClass,
+  createAdminOffering,
   fetchImportHistory, 
   validateBatchRows, 
   processImportBatch,
@@ -97,6 +99,17 @@ export default function AdminPortal({ user, activeTab, onTabChange }) {
     courseName: '',
     credits: 3,
     description: ''
+  });
+  const [editOpenOfferingNow, setEditOpenOfferingNow] = useState(false);
+  const [editExistingOfferings, setEditExistingOfferings] = useState([]);
+  const [editCourseOffering, setEditCourseOffering] = useState({
+    classCode: '',
+    isNewClass: false,
+    newClassCode: '',
+    newClassName: '',
+    teacherIdentifier: '',
+    semester: 'Học kỳ 2',
+    academicYear: '2024-2025'
   });
 
   // 4.3 LMS Data Management & CSV Validation
@@ -517,22 +530,63 @@ export default function AdminPortal({ user, activeTab, onTabChange }) {
   };
 
   // Mở modal Chỉnh sửa học phần
-  const handleOpenEditCourse = (course) => {
+  const handleOpenEditCourse = async (course) => {
     setSelectedCourseForEdit(course);
     setEditCourseForm({
       courseName: course.courseName,
       credits: course.credits,
       description: course.description || ''
     });
+    setEditOpenOfferingNow(false);
+    setEditExistingOfferings([]);
+
+    try {
+      const [clsData, tchrData, detailData] = await Promise.all([
+        fetchAdminClasses().catch(() => ({ classes: [] })),
+        fetchAdminTeachers().catch(() => ({ teachers: [] })),
+        fetchAdminCourseDetails(course.courseId).catch(() => ({ offerings: [] }))
+      ]);
+      const classes = clsData.classes || [];
+      const teachers = tchrData.teachers || [];
+      setCourseModalClasses(classes);
+      setCourseModalTeachers(teachers);
+      setEditExistingOfferings(detailData.offerings || []);
+      setEditCourseOffering({
+        classCode: classes.length > 0 ? classes[0].classCode : '',
+        isNewClass: classes.length === 0,
+        newClassCode: '',
+        newClassName: '',
+        teacherIdentifier: teachers.length > 0 ? teachers[0].teacherCode : '',
+        semester: 'Học kỳ 2',
+        academicYear: '2024-2025'
+      });
+    } catch {
+      // Fallback
+    }
   };
 
-  // Lưu Chỉnh sửa học phần vào CSDL
+  // Lưu Chỉnh sửa học phần (+ mở lớp phân công giảng viên nếu bật) vào CSDL
   const handleSaveEditCourse = async (e) => {
     e.preventDefault();
     if (!editCourseForm.courseName.trim()) {
       alert('Tên học phần không được để trống!');
       return;
     }
+
+    if (editOpenOfferingNow) {
+      const targetClassCode = editCourseOffering.isNewClass
+        ? editCourseOffering.newClassCode.trim().toUpperCase()
+        : editCourseOffering.classCode;
+      if (!targetClassCode) {
+        alert('Vui lòng chọn hoặc nhập mã lớp học phần!');
+        return;
+      }
+      if (!editCourseOffering.teacherIdentifier) {
+        alert('Vui lòng chọn giảng viên phụ trách!');
+        return;
+      }
+    }
+
     setSubmittingEditCourse(true);
     try {
       const payload = {
@@ -542,7 +596,32 @@ export default function AdminPortal({ user, activeTab, onTabChange }) {
         description: editCourseForm.description.trim()
       };
       await updateAdminCourse(selectedCourseForEdit.courseId, payload);
-      alert(`✓ Đã cập nhật thành công học phần ${selectedCourseForEdit.courseId}!`);
+
+      let extraMsg = '';
+      if (editOpenOfferingNow) {
+        const targetClassCode = editCourseOffering.isNewClass
+          ? editCourseOffering.newClassCode.trim().toUpperCase()
+          : editCourseOffering.classCode;
+
+        if (editCourseOffering.isNewClass) {
+          await createAdminClass({
+            classCode: targetClassCode,
+            className: editCourseOffering.newClassName.trim() || `Lớp ${targetClassCode}`,
+            cohort: 2024
+          });
+        }
+
+        await createAdminOffering({
+          courseCode: selectedCourseForEdit.courseId,
+          classCode: targetClassCode,
+          teacherUsername: editCourseOffering.teacherIdentifier,
+          semester: editCourseOffering.semester,
+          academicYear: editCourseOffering.academicYear
+        });
+        extraMsg = `\n✓ Đã mở lớp ${targetClassCode} và phân công giảng viên thành công!`;
+      }
+
+      alert(`✓ Đã cập nhật thành công học phần ${selectedCourseForEdit.courseId}!${extraMsg}`);
       setSelectedCourseForEdit(null);
       await loadCourses();
     } catch (err) {
@@ -2468,7 +2547,7 @@ export default function AdminPortal({ user, activeTab, onTabChange }) {
       {/* MODAL: CHỈNH SỬA HỌC PHẦN */}
       {selectedCourseForEdit && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-          <div className="bg-surface-container-lowest rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 animate-in zoom-in-95 duration-200">
+          <div className="bg-surface-container-lowest rounded-2xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-surface-container pb-3">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary text-[22px]">edit_note</span>
@@ -2484,25 +2563,27 @@ export default function AdminPortal({ user, activeTab, onTabChange }) {
             </div>
 
             <form onSubmit={handleSaveEditCourse} className="space-y-3.5">
-              <div>
-                <label className="text-[11px] font-bold text-outline uppercase block mb-1">Mã học phần</label>
-                <input 
-                  type="text" 
-                  disabled
-                  value={selectedCourseForEdit.courseId}
-                  className="w-full p-2.5 rounded-xl bg-surface-container text-[13px] text-outline font-mono cursor-not-allowed"
-                />
-              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-outline uppercase block mb-1">Mã học phần</label>
+                  <input 
+                    type="text" 
+                    disabled
+                    value={selectedCourseForEdit.courseId}
+                    className="w-full p-2.5 rounded-xl bg-surface-container text-[13px] text-outline font-mono cursor-not-allowed"
+                  />
+                </div>
 
-              <div>
-                <label className="text-[11px] font-bold text-outline uppercase block mb-1">Tên học phần *</label>
-                <input 
-                  type="text" 
-                  required
-                  value={editCourseForm.courseName}
-                  onChange={(e) => setEditCourseForm({ ...editCourseForm, courseName: e.target.value })}
-                  className="w-full p-2.5 rounded-xl bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
-                />
+                <div className="md:col-span-2">
+                  <label className="text-[11px] font-bold text-outline uppercase block mb-1">Tên học phần *</label>
+                  <input 
+                    type="text" 
+                    required
+                    value={editCourseForm.courseName}
+                    onChange={(e) => setEditCourseForm({ ...editCourseForm, courseName: e.target.value })}
+                    className="w-full p-2.5 rounded-xl bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
               </div>
 
               <div>
@@ -2521,12 +2602,160 @@ export default function AdminPortal({ user, activeTab, onTabChange }) {
               <div>
                 <label className="text-[11px] font-bold text-outline uppercase block mb-1">Mô tả học phần</label>
                 <textarea 
-                  rows="3"
+                  rows="2"
                   value={editCourseForm.description}
                   onChange={(e) => setEditCourseForm({ ...editCourseForm, description: e.target.value })}
                   placeholder="Mô tả đề cương và mục tiêu đào tạo của môn học..."
                   className="w-full p-2.5 rounded-xl bg-surface-container-low text-[13px] text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
                 ></textarea>
+              </div>
+
+              {/* Danh sách lớp đang mở hiện tại (nếu có) */}
+              {editExistingOfferings.length > 0 && (
+                <div className="p-3 rounded-xl bg-surface-container-low/70 border border-surface-container space-y-1.5">
+                  <div className="text-[11px] font-bold text-outline uppercase flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[15px] text-primary">groups</span>
+                    <span>Các lớp đang mở ({editExistingOfferings.length})</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {editExistingOfferings.map((o) => (
+                      <span
+                        key={o.offeringId || `${o.classCode}-${o.semester}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container text-[11px] text-on-surface font-medium"
+                      >
+                        <strong className="text-primary">{o.classCode}</strong>
+                        <span>• {o.teacherName}</span>
+                        <span className="text-outline">({o.semester}, {o.academicYear})</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* PHẦN MỞ LỚP & PHÂN CÔNG GIẢNG VIÊN */}
+              <div className="p-3.5 rounded-xl bg-surface-container-low border border-surface-container space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-primary text-[19px]">assignment_ind</span>
+                    <span className="text-[13px] font-bold text-primary">Mở lớp &amp; Phân công Giảng viên</span>
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer text-[12px] font-semibold text-on-surface">
+                    <span>Mở thêm lớp mới</span>
+                    <input
+                      type="checkbox"
+                      checked={editOpenOfferingNow}
+                      onChange={(e) => setEditOpenOfferingNow(e.target.checked)}
+                      className="w-4 h-4 text-primary rounded cursor-pointer"
+                    />
+                  </label>
+                </div>
+
+                {editOpenOfferingNow && (
+                  <div className="space-y-3 pt-1">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {/* Chọn lớp học */}
+                      <div>
+                        <label className="text-[11px] font-bold text-outline uppercase block mb-1">
+                          Lớp học phần <span className="text-error">*</span>
+                        </label>
+                        {!editCourseOffering.isNewClass ? (
+                          <select
+                            value={editCourseOffering.classCode}
+                            onChange={(e) => {
+                              if (e.target.value === '__NEW__') {
+                                setEditCourseOffering(prev => ({ ...prev, isNewClass: true, classCode: '' }));
+                              } else {
+                                setEditCourseOffering(prev => ({ ...prev, classCode: e.target.value }));
+                              }
+                            }}
+                            className="w-full p-2.5 rounded-xl bg-surface-container text-[13px] text-on-surface font-medium focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                          >
+                            {courseModalClasses.map(c => (
+                              <option key={c.classId || c.classCode} value={c.classCode}>
+                                {c.classCode} — {c.className}
+                              </option>
+                            ))}
+                            <option value="__NEW__">➕ Nhập mã lớp mới...</option>
+                          </select>
+                        ) : (
+                          <div className="space-y-2 p-2.5 rounded-xl bg-surface-container border border-surface-container">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-bold text-primary">Tạo mới lớp học</span>
+                              {courseModalClasses.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setEditCourseOffering(prev => ({ ...prev, isNewClass: false, classCode: courseModalClasses[0]?.classCode || '' }))}
+                                  className="text-[11px] text-primary hover:underline cursor-pointer"
+                                >
+                                  Chọn lớp có sẵn
+                                </button>
+                              )}
+                            </div>
+                            <input
+                              type="text"
+                              placeholder="Mã lớp mới (VD: 23CT114)"
+                              value={editCourseOffering.newClassCode}
+                              onChange={(e) => setEditCourseOffering(prev => ({ ...prev, newClassCode: e.target.value }))}
+                              className="w-full p-2 rounded-lg bg-surface-container-lowest text-[12px] font-mono uppercase focus:outline-none focus:ring-1 focus:ring-primary"
+                            />
+                            <input
+                              type="text"
+                              placeholder="Tên lớp (VD: Lớp 23CT114 - CNTT K23)"
+                              value={editCourseOffering.newClassName}
+                              onChange={(e) => setEditCourseOffering(prev => ({ ...prev, newClassName: e.target.value }))}
+                              className="w-full p-2 rounded-lg bg-surface-container-lowest text-[12px] focus:outline-none focus:ring-1 focus:ring-primary"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Chọn giảng viên phụ trách */}
+                      <div>
+                        <label className="text-[11px] font-bold text-outline uppercase block mb-1">
+                          Giảng viên phụ trách <span className="text-error">*</span>
+                        </label>
+                        <select
+                          value={editCourseOffering.teacherIdentifier}
+                          onChange={(e) => setEditCourseOffering(prev => ({ ...prev, teacherIdentifier: e.target.value }))}
+                          className="w-full p-2.5 rounded-xl bg-surface-container text-[13px] text-on-surface font-medium focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                        >
+                          {courseModalTeachers.map(t => (
+                            <option key={t.teacherId || t.teacherCode} value={t.teacherCode}>
+                              {t.fullName} ({t.teacherCode}) — {t.department || 'Khoa CNTT'}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[11px] font-bold text-outline uppercase block mb-1">Học kỳ</label>
+                        <select
+                          value={editCourseOffering.semester}
+                          onChange={(e) => setEditCourseOffering(prev => ({ ...prev, semester: e.target.value }))}
+                          className="w-full p-2.5 rounded-xl bg-surface-container text-[13px] text-on-surface font-medium focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                        >
+                          <option value="Học kỳ 1">Học kỳ 1</option>
+                          <option value="Học kỳ 2">Học kỳ 2 (Hiện tại)</option>
+                          <option value="Học kỳ Hè">Học kỳ Hè</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-bold text-outline uppercase block mb-1">Năm học</label>
+                        <select
+                          value={editCourseOffering.academicYear}
+                          onChange={(e) => setEditCourseOffering(prev => ({ ...prev, academicYear: e.target.value }))}
+                          className="w-full p-2.5 rounded-xl bg-surface-container text-[13px] text-on-surface font-medium focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                        >
+                          <option value="2024-2025">2024–2025 (Niên khóa hiện tại)</option>
+                          <option value="2025-2026">2025–2026</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-surface-container">
