@@ -185,11 +185,11 @@ namespace AcademicWarningApi.Controllers
 
             foreach (var item in studentsWithRecords)
             {
-                double clicks = item.Record != null ? item.Record.LMSLoginCount * 4.0 : 40.0;
-                double days = item.Record?.LMSActiveDays ?? 15.0;
-                double mean = days > 0 ? clicks / days : 5.0;
-                double score = item.Record != null ? item.Record.QuizAvg * 10.0 : 65.0;
-                double assess = item.Record != null ? (5 - item.Record.MissingAssignment) : 3.0;
+                double clicks = item.Record != null ? item.Record.LMSLoginCount * 4.0 : 240.0;
+                double days = item.Record?.LMSActiveDays ?? 26.0;
+                double mean = days > 0 ? clicks / days : 8.0;
+                double score = item.Record != null ? item.Record.QuizAvg * 10.0 : 75.0;
+                double assess = item.Record != null ? (5 - item.Record.MissingAssignment) : 5.0;
 
                 var req = new
                 {
@@ -249,9 +249,9 @@ namespace AcademicWarningApi.Controllers
                         activeDays = days,
                         avgScore = score,
                         assessmentsCompleted = assess,
-                        attendanceRate = item.Record?.AttendanceRate ?? 100,
+                        attendanceRate = item.Record?.AttendanceRate ?? 85,
                         assignmentMissing = item.Record?.MissingAssignment ?? 0,
-                        quizScore = item.Record?.QuizAvg ?? 7.0
+                        quizScore = item.Record?.QuizAvg ?? 7.5
                     },
                     riskFactors = root.TryGetProperty("risk_factors", out var rf) ? rf : default,
                     learningPathway = root.TryGetProperty("learning_pathway", out var lp) ? lp : default,
