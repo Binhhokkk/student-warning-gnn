@@ -298,28 +298,34 @@ namespace AcademicWarningApi.Controllers
                 .FirstOrDefaultAsync(s => s.StudentCode.ToLower() == dto.student_id.ToLower() || s.StudentId.ToString() == dto.student_id);
 
             var rec = student != null ? await (from e in _context.Enrollments
+                                               join o in _context.CourseOfferings on e.OfferingId equals o.OfferingId
+                                               join c in _context.Courses on o.CourseId equals c.CourseId
                                                join r in _context.LearningRecords on e.EnrollmentId equals r.EnrollmentId
                                                where e.StudentId == student.StudentId
+                                                     && (string.IsNullOrEmpty(dto.course_code) || c.CourseCode.ToLower() == dto.course_code.ToLower())
                                                orderby r.RecordedAt descending
                                                select r).FirstOrDefaultAsync() : null;
 
             double origAttendance = rec?.AttendanceRate ?? 65.0;
             double origQuiz = rec != null ? rec.QuizAvg : 4.2;
             int origMissing = rec != null ? rec.MissingAssignment : 3;
-            double origClicks = rec != null ? rec.LMSLoginCount * 4.0 : 40.0;
-            double origDays = rec?.LMSActiveDays ?? 15.0;
-            double origMean = origDays > 0 ? origClicks / origDays : 5.0;
+            double origClicks = rec != null ? rec.LMSLoginCount * 4.0 : 120.0;
+            double origDays = rec?.LMSActiveDays ?? 14.0;
+            double origMean = origDays > 0 ? origClicks / origDays : 6.0;
             double origScore = origQuiz * 10.0;
             double origAssess = Math.Max(0.0, 5 - origMissing);
 
-            // 1. Chỉ số hiện tại và chỉ số mục tiêu do giảng viên điều chỉnh
+            // 1. Chỉ số hiện tại và chỉ số mục tiêu do giảng viên điều chỉnh (ánh xạ chuẩn về không gian đặc trưng XGBoost)
             double goalAttendance = dto.attendance_rate * 100.0;
             double goalQuiz = dto.quiz_score;
             int goalMissing = (int)Math.Max(0, 4 - dto.assignments_completed);
             double goalScore = goalQuiz * 10.0;
-            double goalAssess = Math.Max(0.0, 5 - goalMissing);
-            double goalDays = Math.Max(1.0, origDays * (goalAttendance / Math.Max(1.0, origAttendance)));
-            double goalClicks = Math.Max(5.0, goalDays * origMean);
+            double goalAssess = goalMissing == 0 ? 7.0 : (goalMissing == 1 ? 5.0 : Math.Max(1.0, 5.0 - goalMissing));
+            double targetDaysFromAtt = (goalAttendance / 100.0) * 35.0;
+            double goalDays = goalAttendance >= origAttendance
+                ? Math.Max(origDays * (goalAttendance / Math.Max(1.0, origAttendance)), targetDaysFromAtt)
+                : Math.Max(1.0, Math.Min(origDays, targetDaysFromAtt));
+            double goalClicks = Math.Max(20.0, goalDays * Math.Max(goalQuiz * 1.4, 5.0));
             double goalMean = goalDays > 0 ? goalClicks / goalDays : 5.0;
 
             // 2. Thử gọi trực tiếp AI Service (XGBoost / Random Forest) để có dự báo máy học chuẩn xác
