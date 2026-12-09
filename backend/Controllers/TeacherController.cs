@@ -514,7 +514,20 @@ namespace AcademicWarningApi.Controllers
 
             _context.SupportRecords.Add(record);
             await _context.SaveChangesAsync();
-            return Ok(new { status = "success", log = record });
+            return Ok(new
+            {
+                status = "success",
+                log = new
+                {
+                    logId = record.SupportId,
+                    studentId = student.StudentCode,
+                    lecturerUsername = teacher.User?.Username ?? dto.LecturerUsername,
+                    contactType = record.ContactType,
+                    notes = record.Content,
+                    status = record.Status,
+                    createdAt = record.SupportDate
+                }
+            });
         }
 
         /// <summary>

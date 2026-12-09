@@ -78,7 +78,11 @@ builder.Services.AddRateLimiter(options =>
 // 6. Đăng ký Repository vào DI Container
 builder.Services.AddScoped<IAcademicRepository, AcademicRepository>();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(opts =>
+    {
+        opts.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    });
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
