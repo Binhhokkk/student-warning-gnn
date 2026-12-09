@@ -7,16 +7,12 @@ import AdminPortal from './pages/AdminPortal';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(() => {
-    const saved = localStorage.getItem('user_session');
-    return saved ? JSON.parse(saved) : {
-      id: 4,
-      username: 'sv2026101',
-      fullName: 'Nguyễn Văn An',
-      email: 'sv2026101@student.edu.vn',
-      role: 'student',
-      studentId: 'SV2026101',
-      className: 'CNTT-K18A'
-    };
+    try {
+      const saved = sessionStorage.getItem('user_session');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
   });
 
   // Current tab for each role
@@ -47,11 +43,12 @@ export default function App() {
 
   const handleLoginSuccess = (userData) => {
     setCurrentUser(userData);
-    localStorage.setItem('user_session', JSON.stringify(userData));
+    sessionStorage.setItem('user_session', JSON.stringify(userData));
   };
 
   const handleLogout = () => {
     setCurrentUser(null);
+    sessionStorage.removeItem('user_session');
     localStorage.removeItem('user_session');
     localStorage.removeItem('token');
   };
