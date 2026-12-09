@@ -634,7 +634,7 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                 />
               </div>
               <a
-                href={downloadTeacherRiskExcelUrl(teacherUsername, selectedCourse)}
+                href={downloadTeacherRiskExcelUrl(teacherUsername, selectedCourse, selectedClass)}
                 target="_blank"
                 rel="noreferrer"
                 className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer shrink-0"

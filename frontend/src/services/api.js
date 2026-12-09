@@ -526,6 +526,7 @@ export function downloadAdminRiskExcelUrl() {
   return `${API_BASE_URL}/admin/reports/export-excel`;
 }
 
-export function downloadTeacherRiskExcelUrl(teacherUsername, courseId) {
-  return `${API_BASE_URL}/teacher/${teacherUsername}/course/${courseId}/export-excel`;
+export function downloadTeacherRiskExcelUrl(teacherUsername, courseId, classCode = 'all') {
+  const qs = classCode && classCode !== 'all' ? `?classCode=${encodeURIComponent(classCode)}` : '';
+  return `${API_BASE_URL}/teacher/${teacherUsername}/course/${courseId}/export-excel${qs}`;
 }

@@ -512,26 +512,75 @@ namespace AcademicWarningApi.Controllers
         }
 
         /// <summary>
-        /// MOD12-F06: Xuất danh sách sinh viên lớp học phần ra tệp Excel (.xlsx) cho Giảng viên
+        /// MOD12-F06: Xuất danh sách sinh viên lớp học phần (hoặc tất cả học phần phụ trách) ra tệp Excel (.xlsx) cho Giảng viên
         /// </summary>
         [HttpGet("{teacherUsername}/course/{courseId}/export-excel")]
-        public async Task<IActionResult> ExportCourseStudentsExcel(string teacherUsername, string courseId)
+        public async Task<IActionResult> ExportCourseStudentsExcel(
+            string teacherUsername,
+            string courseId,
+            [FromQuery] string? classCode = null)
         {
-            var course = await _context.Courses
-                .FirstOrDefaultAsync(c => c.CourseCode.ToLower() == courseId.ToLower() || c.CourseId.ToString() == courseId)
-                ?? await _context.Courses.FirstOrDefaultAsync();
+            bool isAllCourses = string.Equals(courseId, "all", StringComparison.OrdinalIgnoreCase);
+            bool hasClassFilter = !string.IsNullOrWhiteSpace(classCode) && !string.Equals(classCode, "all", StringComparison.OrdinalIgnoreCase);
 
-            if (course == null) return NotFound(new { message = "Không tìm thấy học phần!" });
+            var teacher = await _context.Teachers
+                .Include(t => t.User)
+                .FirstOrDefaultAsync(t =>
+                    (t.User != null && t.User.Username.ToLower() == teacherUsername.ToLower()) ||
+                    t.TeacherCode.ToLower() == teacherUsername.ToLower());
 
-            var offering = await _context.CourseOfferings
+            Course? selectedCourse = null;
+            IQueryable<CourseOffering> offeringsQuery = _context.CourseOfferings
+                .Include(o => o.Course)
                 .Include(o => o.Class)
-                .FirstOrDefaultAsync(o => o.CourseId == course.CourseId);
+                .Include(o => o.Teacher)
+                    .ThenInclude(t => t!.User);
+
+            if (isAllCourses)
+            {
+                if (teacher != null)
+                {
+                    offeringsQuery = offeringsQuery.Where(o => o.TeacherId == teacher.TeacherId);
+                }
+            }
+            else
+            {
+                selectedCourse = await _context.Courses
+                    .FirstOrDefaultAsync(c => c.CourseCode.ToLower() == courseId.ToLower() || c.CourseId.ToString() == courseId);
+
+                if (selectedCourse == null)
+                    return NotFound(new { message = "Không tìm thấy học phần!" });
+
+                offeringsQuery = offeringsQuery.Where(o => o.CourseId == selectedCourse.CourseId);
+                if (teacher != null)
+                {
+                    // Nếu giảng viên có phân công ở môn này thì ưu tiên lọc theo giảng viên
+                    bool teacherHasOffering = await offeringsQuery.AnyAsync(o => o.TeacherId == teacher.TeacherId);
+                    if (teacherHasOffering)
+                    {
+                        offeringsQuery = offeringsQuery.Where(o => o.TeacherId == teacher.TeacherId);
+                    }
+                }
+            }
+
+            if (hasClassFilter)
+            {
+                var cleanClass = classCode!.Trim().ToLower();
+                offeringsQuery = offeringsQuery.Where(o =>
+                    o.Class != null &&
+                    (o.Class.ClassCode.ToLower() == cleanClass || o.Class.ClassName.ToLower().Contains(cleanClass)));
+            }
+
+            var matchingOfferings = await offeringsQuery.ToListAsync();
+            var offeringIds = matchingOfferings.Select(o => o.OfferingId).ToList();
 
             var enrollments = await (from e in _context.Enrollments
+                                     join o in _context.CourseOfferings on e.OfferingId equals o.OfferingId
+                                     join c in _context.Courses on o.CourseId equals c.CourseId
+                                     join cl in _context.Classes on o.ClassId equals cl.ClassId
                                      join s in _context.Students on e.StudentId equals s.StudentId
                                      join u in _context.Users on s.UserId equals u.UserId
-                                     join c in _context.Courses on course.CourseId equals c.CourseId
-                                     where e.OfferingId == (offering != null ? offering.OfferingId : e.OfferingId)
+                                     where offeringIds.Contains(e.OfferingId)
                                      select new
                                      {
                                          enrollmentId = e.EnrollmentId,
@@ -539,38 +588,15 @@ namespace AcademicWarningApi.Controllers
                                          fullName = u.FullName,
                                          email = u.Email,
                                          courseCode = c.CourseCode,
-                                         courseName = c.CourseName
+                                         courseName = c.CourseName,
+                                         classCode = cl.ClassCode,
+                                         className = cl.ClassName
                                      }).ToListAsync();
 
-            using var workbook = new XLWorkbook();
-            var ws = workbook.Worksheets.Add("DanhSachLop");
+            var rows = new List<(string StudentCode, string FullName, string Email, string CourseCode, string CourseName, string ClassLabel, double Attendance, double QuizAvg, int Missing, double RiskPercent, string Level)>();
 
-            // Header Tiêu đề Báo cáo
-            ws.Cell(1, 1).Value = $"DANH SÁCH HỌC TẬP & ĐÁNH GIÁ NGUY CƠ HỌC PHẦN: {course.CourseName.ToUpper()} ({course.CourseCode})";
-            ws.Range(1, 1, 1, 9).Merge().Style
-                .Font.SetBold().Font.SetFontSize(14).Font.SetFontColor(XLColor.Navy)
-                .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
-
-            ws.Cell(2, 1).Value = $"Giảng viên: {teacherUsername} • Lớp: {offering?.Class?.ClassName ?? "CNTT"} • Thời điểm xuất: {DateTime.Now:dd/MM/yyyy HH:mm}";
-            ws.Range(2, 1, 2, 9).Merge().Style
-                .Font.SetItalic().Font.SetFontSize(10).Font.SetFontColor(XLColor.Gray)
-                .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
-
-            string[] headers = { "STT", "Mã SV", "Họ và Tên", "Email", "Chuyên Cần (%)", "Điểm Quiz (hệ 10)", "Chưa Nộp (bài)", "Xác Suất Rớt (%)", "Mức Nguy Cơ" };
-            for (int col = 0; col < headers.Length; col++)
+            foreach (var en in enrollments)
             {
-                var cell = ws.Cell(4, col + 1);
-                cell.Value = headers[col];
-                cell.Style.Font.Bold = true;
-                cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#1e293b");
-                cell.Style.Font.FontColor = XLColor.White;
-                cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-            }
-
-            int rowIdx = 5;
-            for (int i = 0; i < enrollments.Count; i++)
-            {
-                var en = enrollments[i];
                 var record = await _context.LearningRecords
                     .Where(r => r.EnrollmentId == en.enrollmentId)
                     .OrderByDescending(r => r.RecordedAt)
@@ -583,23 +609,97 @@ namespace AcademicWarningApi.Controllers
 
                 double riskPercent = assessment != null ? Math.Round(assessment.RiskProbability * 100, 1) : 45.0;
                 string level = assessment?.RiskLevel ?? (riskPercent >= 70 ? "Cao" : (riskPercent >= 40 ? "Trung bình" : "Thấp"));
+                string classLabel = !string.IsNullOrWhiteSpace(en.classCode) ? $"{en.classCode} ({en.className})" : en.className;
 
+                rows.Add((
+                    en.studentCode,
+                    en.fullName,
+                    en.email ?? "",
+                    en.courseCode,
+                    en.courseName,
+                    classLabel,
+                    record != null ? record.AttendanceRate : 85.0,
+                    record != null ? record.QuizAvg : 7.0,
+                    record != null ? record.MissingAssignment : 0,
+                    riskPercent,
+                    level
+                ));
+            }
+
+            // Sắp xếp theo xác suất rớt cao nhất lên đầu (khớp giao diện web)
+            rows = rows.OrderByDescending(r => r.RiskPercent).ThenBy(r => r.CourseCode).ThenBy(r => r.StudentCode).ToList();
+
+            using var workbook = new XLWorkbook();
+            var ws = workbook.Worksheets.Add("DanhSachSinhVien");
+
+            int totalCols = 12;
+            string teacherDisplay = teacher?.User?.FullName ?? teacherUsername;
+            int distinctCourseCount = rows.Select(r => r.CourseCode).Distinct().Count();
+            string titleText = isAllCourses
+                ? $"DANH SÁCH HỌC TẬP & ĐÁNH GIÁ NGUY CƠ — TẤT CẢ {Math.Max(distinctCourseCount, matchingOfferings.Select(o => o.CourseId).Distinct().Count())} HỌC PHẦN PHỤ TRÁCH"
+                : $"DANH SÁCH HỌC TẬP & ĐÁNH GIÁ NGUY CƠ HỌC PHẦN: {selectedCourse!.CourseName.ToUpper()} ({selectedCourse.CourseCode})";
+
+            string classDisplay = hasClassFilter ? $"Lớp: {classCode}" : "Tất cả các lớp";
+
+            ws.Cell(1, 1).Value = titleText;
+            ws.Range(1, 1, 1, totalCols).Merge().Style
+                .Font.SetBold().Font.SetFontSize(14).Font.SetFontColor(XLColor.Navy)
+                .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+
+            ws.Cell(2, 1).Value = $"Giảng viên: {teacherDisplay} • {classDisplay} • Tổng số bản ghi: {rows.Count} • Thời điểm xuất: {DateTime.Now:dd/MM/yyyy HH:mm}";
+            ws.Range(2, 1, 2, totalCols).Merge().Style
+                .Font.SetItalic().Font.SetFontSize(10).Font.SetFontColor(XLColor.Gray)
+                .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+
+            string[] headers =
+            {
+                "STT", "Mã SV", "Họ và Tên", "Email",
+                "Mã HP", "Tên Học Phần", "Lớp Học Phần",
+                "Chuyên Cần (%)", "Điểm Quiz (hệ 10)", "Chưa Nộp (bài)", "Xác Suất Rớt (%)", "Mức Nguy Cơ"
+            };
+            for (int col = 0; col < headers.Length; col++)
+            {
+                var cell = ws.Cell(4, col + 1);
+                cell.Value = headers[col];
+                cell.Style.Font.Bold = true;
+                cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#1e293b");
+                cell.Style.Font.FontColor = XLColor.White;
+                cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            }
+
+            int rowIdx = 5;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var r = rows[i];
                 ws.Cell(rowIdx, 1).Value = i + 1;
-                ws.Cell(rowIdx, 2).Value = en.studentCode;
-                ws.Cell(rowIdx, 3).Value = en.fullName;
-                ws.Cell(rowIdx, 4).Value = en.email ?? "";
-                ws.Cell(rowIdx, 5).Value = record != null ? record.AttendanceRate : 85.0;
-                ws.Cell(rowIdx, 6).Value = record != null ? record.QuizAvg : 7.0;
-                ws.Cell(rowIdx, 7).Value = record != null ? record.MissingAssignment : 0;
-                ws.Cell(rowIdx, 8).Value = riskPercent;
-                ws.Cell(rowIdx, 9).Value = level;
+                ws.Cell(rowIdx, 2).Value = r.StudentCode;
+                ws.Cell(rowIdx, 3).Value = r.FullName;
+                ws.Cell(rowIdx, 4).Value = r.Email;
+                ws.Cell(rowIdx, 5).Value = r.CourseCode;
+                ws.Cell(rowIdx, 6).Value = r.CourseName;
+                ws.Cell(rowIdx, 7).Value = r.ClassLabel;
+                ws.Cell(rowIdx, 8).Value = r.Attendance;
+                ws.Cell(rowIdx, 9).Value = r.QuizAvg;
+                ws.Cell(rowIdx, 10).Value = r.Missing;
+                ws.Cell(rowIdx, 11).Value = r.RiskPercent;
+                ws.Cell(rowIdx, 12).Value = r.Level;
 
-                if (level == "Cao" || riskPercent >= 70)
+                if (r.Level == "Cao" || r.RiskPercent >= 70)
                 {
-                    ws.Cell(rowIdx, 8).Style.Font.Bold = true;
-                    ws.Cell(rowIdx, 8).Style.Font.FontColor = XLColor.Red;
-                    ws.Cell(rowIdx, 9).Style.Font.Bold = true;
-                    ws.Cell(rowIdx, 9).Style.Font.FontColor = XLColor.Red;
+                    ws.Cell(rowIdx, 11).Style.Font.Bold = true;
+                    ws.Cell(rowIdx, 11).Style.Font.FontColor = XLColor.Red;
+                    ws.Cell(rowIdx, 12).Style.Font.Bold = true;
+                    ws.Cell(rowIdx, 12).Style.Font.FontColor = XLColor.Red;
+                }
+                else if (r.Level == "Trung bình" || r.RiskPercent >= 40)
+                {
+                    ws.Cell(rowIdx, 11).Style.Font.FontColor = XLColor.DarkOrange;
+                    ws.Cell(rowIdx, 12).Style.Font.FontColor = XLColor.DarkOrange;
+                }
+                else
+                {
+                    ws.Cell(rowIdx, 11).Style.Font.FontColor = XLColor.DarkGreen;
+                    ws.Cell(rowIdx, 12).Style.Font.FontColor = XLColor.DarkGreen;
                 }
 
                 rowIdx++;
@@ -611,10 +711,11 @@ namespace AcademicWarningApi.Controllers
             workbook.SaveAs(memoryStream);
             var content = memoryStream.ToArray();
 
+            string filePrefix = isAllCourses ? "Danh_sach_tat_ca_hoc_phan" : $"Danh_sach_lop_{selectedCourse!.CourseCode}";
             return File(
                 content,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                $"Danh_sach_lop_{course.CourseCode}_{DateTime.Now:yyyyMMdd_HHmm}.xlsx"
+                $"{filePrefix}_{DateTime.Now:yyyyMMdd_HHmm}.xlsx"
             );
         }
     }
