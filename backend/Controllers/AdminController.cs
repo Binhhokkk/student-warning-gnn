@@ -1434,38 +1434,159 @@ namespace AcademicWarningApi.Controllers
             });
         }
 
+        private sealed record AdminRiskRow(
+            string StudentId,
+            string FullName,
+            string Email,
+            string ClassCode,
+            string CourseCode,
+            string CourseName,
+            double RiskProbability,
+            string RiskLevel,
+            string PredictionLabel,
+            DateTime AssessedAt,
+            bool HasLearningPlan
+        );
+
         /// <summary>
-        /// MOD12-F03: Danh sách sinh viên có nguy cơ cao cần can thiệp khẩn cấp
+        /// Tổng hợp đúng 1 bản ghi nguy cơ MỚI NHẤT cho mỗi lượt đăng ký (Enrollment) — loại bỏ hoàn toàn trùng lặp lịch sử
+        /// </summary>
+        private async Task<List<AdminRiskRow>> BuildLatestAtRiskRowsAsync(double minRiskPercent = 40.0)
+        {
+            var enrollments = await (from e in _context.Enrollments
+                                     join s in _context.Students on e.StudentId equals s.StudentId
+                                     join u in _context.Users on s.UserId equals u.UserId
+                                     join co in _context.CourseOfferings on e.OfferingId equals co.OfferingId
+                                     join c in _context.Courses on co.CourseId equals c.CourseId
+                                     join cl in _context.Classes on co.ClassId equals cl.ClassId
+                                     select new
+                                     {
+                                         e.EnrollmentId,
+                                         s.StudentCode,
+                                         u.FullName,
+                                         u.Email,
+                                         cl.ClassCode,
+                                         c.CourseCode,
+                                         c.CourseName,
+                                         LatestRecord = _context.LearningRecords
+                                             .Where(r => r.EnrollmentId == e.EnrollmentId)
+                                             .OrderByDescending(r => r.RecordedAt)
+                                             .FirstOrDefault(),
+                                         LatestAssessment = _context.RiskAssessments
+                                             .Where(a => a.EnrollmentId == e.EnrollmentId)
+                                             .OrderByDescending(a => a.AssessedAt)
+                                             .FirstOrDefault(),
+                                         HasLearningPlan = _context.LearningPlans.Any(p => p.EnrollmentId == e.EnrollmentId)
+                                     }).ToListAsync();
+
+            var rows = new List<AdminRiskRow>();
+
+            foreach (var item in enrollments)
+            {
+                double riskPct;
+                string riskLevel;
+                string predLabel;
+                DateTime assessedAt;
+
+                if (item.LatestAssessment != null)
+                {
+                    riskPct = Math.Round(item.LatestAssessment.RiskProbability * 100.0, 1);
+                    riskLevel = riskPct >= 70.0 ? "Cao" : (riskPct >= 40.0 ? "Trung bình" : "Thấp");
+                    predLabel = item.LatestAssessment.PredictionLabel ?? (riskPct >= 70.0 ? "Nguy cơ rớt cao" : "Cần theo dõi");
+                    assessedAt = item.LatestAssessment.AssessedAt;
+                }
+                else if (item.LatestRecord != null)
+                {
+                    double clicks = item.LatestRecord.LMSLoginCount * 4.0;
+                    double days = item.LatestRecord.LMSActiveDays;
+                    double mean = days > 0 ? clicks / days : 6.0;
+                    double score = item.LatestRecord.QuizAvg * 10.0;
+                    double assess = Math.Max(0.0, 5.0 - item.LatestRecord.MissingAssignment);
+
+                    try
+                    {
+                        var aiRes = await _aiClient.PredictRiskAsync(new
+                        {
+                            student_id = item.StudentCode,
+                            student_name = item.FullName,
+                            course_code = item.CourseCode,
+                            algorithm = "xgboost",
+                            total_clicks = clicks,
+                            mean_clicks = mean,
+                            active_days = days,
+                            avg_score = score,
+                            assessments_completed = assess
+                        });
+                        var root = aiRes.RootElement;
+                        double prob = root.TryGetProperty("risk_score", out var rs) ? rs.GetDouble() : 0.45;
+                        riskPct = Math.Round(prob * 100.0, 1);
+                    }
+                    catch
+                    {
+                        riskPct = item.LatestRecord.AttendanceRate < 75 || item.LatestRecord.QuizAvg < 5.5 ? 85.0 : 45.0;
+                    }
+
+                    riskLevel = riskPct >= 70.0 ? "Cao" : (riskPct >= 40.0 ? "Trung bình" : "Thấp");
+                    predLabel = riskPct >= 70.0 ? "Nguy cơ rớt cao" : (riskPct >= 40.0 ? "Cần lưu ý" : "An toàn");
+                    assessedAt = item.LatestRecord.RecordedAt;
+                }
+                else
+                {
+                    continue;
+                }
+
+                if (riskPct >= minRiskPercent)
+                {
+                    rows.Add(new AdminRiskRow(
+                        item.StudentCode,
+                        item.FullName,
+                        item.Email ?? "",
+                        item.ClassCode,
+                        item.CourseCode,
+                        item.CourseName,
+                        riskPct,
+                        riskLevel,
+                        predLabel,
+                        assessedAt,
+                        item.HasLearningPlan
+                    ));
+                }
+            }
+
+            return rows
+                .GroupBy(r => $"{r.StudentId}|{r.CourseCode}")
+                .Select(g => g.OrderByDescending(x => x.AssessedAt).First())
+                .OrderByDescending(r => r.RiskProbability)
+                .ThenBy(r => r.StudentId)
+                .ToList();
+        }
+
+        /// <summary>
+        /// MOD12-F03: Danh sách sinh viên có nguy cơ cao cần can thiệp khẩn cấp (đã khử trùng lặp)
         /// </summary>
         [HttpGet("reports/at-risk-students")]
         public async Task<IActionResult> GetAtRiskStudents()
         {
-            var highRiskList = await (from a in _context.RiskAssessments
-                                      join e in _context.Enrollments on a.EnrollmentId equals e.EnrollmentId
-                                      join s in _context.Students on e.StudentId equals s.StudentId
-                                      join u in _context.Users on s.UserId equals u.UserId
-                                      join co in _context.CourseOfferings on e.OfferingId equals co.OfferingId
-                                      join c in _context.Courses on co.CourseId equals c.CourseId
-                                      where a.RiskLevel.ToLower() == "high" || a.RiskLevel.ToLower() == "cao" || a.RiskProbability >= 0.7
-                                      orderby a.RiskProbability descending
-                                      select new
-                                      {
-                                          studentId = s.StudentCode,
-                                          fullName = u.FullName,
-                                          email = u.Email,
-                                          courseCode = c.CourseCode,
-                                          courseName = c.CourseName,
-                                          riskProbability = Math.Round(a.RiskProbability * 100, 1),
-                                          riskLevel = a.RiskLevel,
-                                          predictionLabel = a.PredictionLabel,
-                                          assessedAt = a.AssessedAt,
-                                          hasLearningPlan = _context.LearningPlans.Any(p => p.EnrollmentId == e.EnrollmentId)
-                                      }).ToListAsync();
+            var rows = await BuildLatestAtRiskRowsAsync(minRiskPercent: 70.0);
+            var students = rows.Select(r => new
+            {
+                studentId = r.StudentId,
+                fullName = r.FullName,
+                email = r.Email,
+                classCode = r.ClassCode,
+                courseCode = r.CourseCode,
+                courseName = r.CourseName,
+                riskProbability = r.RiskProbability,
+                riskLevel = r.RiskLevel,
+                predictionLabel = r.PredictionLabel,
+                assessedAt = r.AssessedAt,
+                hasLearningPlan = r.HasLearningPlan
+            }).ToList();
 
             return Ok(new
             {
-                totalAtRisk = highRiskList.Count,
-                students = highRiskList
+                totalAtRisk = students.Count,
+                students
             });
         }
 
@@ -1559,49 +1680,33 @@ namespace AcademicWarningApi.Controllers
         }
 
         /// <summary>
-        /// MOD12-F06: Xuất danh sách sinh viên nguy cơ cao ra tệp Excel (.xlsx) chuẩn nghiệp vụ
+        /// MOD12-F06: Xuất danh sách sinh viên nguy cơ cao & trung bình cần can thiệp ra tệp Excel (.xlsx) — mỗi SV/môn 1 dòng duy nhất
         /// </summary>
         [HttpGet("reports/export-excel")]
         public async Task<IActionResult> ExportAtRiskExcel()
         {
-            var highRiskList = await (from a in _context.RiskAssessments
-                                      join e in _context.Enrollments on a.EnrollmentId equals e.EnrollmentId
-                                      join s in _context.Students on e.StudentId equals s.StudentId
-                                      join u in _context.Users on s.UserId equals u.UserId
-                                      join co in _context.CourseOfferings on e.OfferingId equals co.OfferingId
-                                      join c in _context.Courses on co.CourseId equals c.CourseId
-                                      where a.RiskLevel.ToLower() == "high" || a.RiskLevel.ToLower() == "cao" || a.RiskProbability >= 0.7
-                                      orderby a.RiskProbability descending
-                                      select new
-                                      {
-                                          studentId = s.StudentCode,
-                                          fullName = u.FullName,
-                                          email = u.Email,
-                                          courseCode = c.CourseCode,
-                                          courseName = c.CourseName,
-                                          riskProbability = Math.Round(a.RiskProbability * 100, 1),
-                                          riskLevel = a.RiskLevel,
-                                          predictionLabel = a.PredictionLabel,
-                                          assessedAt = a.AssessedAt,
-                                          hasLearningPlan = _context.LearningPlans.Any(p => p.EnrollmentId == e.EnrollmentId)
-                                      }).ToListAsync();
+            var riskList = await BuildLatestAtRiskRowsAsync(minRiskPercent: 40.0);
 
             using var workbook = new XLWorkbook();
             var ws = workbook.Worksheets.Add("SinhVienNguyCo");
 
+            int totalCols = 10;
+
             // Header Tiêu đề Báo cáo
             ws.Cell(1, 1).Value = "BÁO CÁO TỔNG HỢP NGUY CƠ HỌC VỤ & DANH SÁCH SINH VIÊN CẦN CAN THIỆP";
-            ws.Range(1, 1, 1, 9).Merge().Style
+            ws.Range(1, 1, 1, totalCols).Merge().Style
                 .Font.SetBold().Font.SetFontSize(15).Font.SetFontColor(XLColor.Navy)
                 .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
 
-            ws.Cell(2, 1).Value = $"Thời điểm xuất báo cáo: {DateTime.Now:dd/MM/yyyy HH:mm} • Hệ thống Academic Sentinel";
-            ws.Range(2, 1, 2, 9).Merge().Style
+            int highCount = riskList.Count(x => x.RiskProbability >= 70.0);
+            int medCount = riskList.Count(x => x.RiskProbability >= 40.0 && x.RiskProbability < 70.0);
+            ws.Cell(2, 1).Value = $"Tổng số bản ghi cần theo dõi: {riskList.Count} (Nguy cơ Cao: {highCount} • Trung bình: {medCount}) • Thời điểm xuất: {DateTime.Now:dd/MM/yyyy HH:mm} • Hệ thống Academic Sentinel";
+            ws.Range(2, 1, 2, totalCols).Merge().Style
                 .Font.SetItalic().Font.SetFontSize(10).Font.SetFontColor(XLColor.Gray)
                 .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
 
             // Cột tiêu đề
-            string[] headers = { "STT", "Mã SV", "Họ và Tên", "Email", "Mã Môn", "Tên Học Phần", "Xác Suất Rớt (%)", "Mức Nguy Cơ", "Đã Có Lộ Trình" };
+            string[] headers = { "STT", "Mã SV", "Họ và Tên", "Email", "Lớp", "Mã Môn", "Tên Học Phần", "Xác Suất Rớt (%)", "Mức Nguy Cơ", "Đã Có Lộ Trình" };
             for (int col = 0; col < headers.Length; col++)
             {
                 var cell = ws.Cell(4, col + 1);
@@ -1613,24 +1718,35 @@ namespace AcademicWarningApi.Controllers
             }
 
             int rowIdx = 5;
-            for (int i = 0; i < highRiskList.Count; i++)
+            for (int i = 0; i < riskList.Count; i++)
             {
-                var item = highRiskList[i];
+                var item = riskList[i];
                 ws.Cell(rowIdx, 1).Value = i + 1;
-                ws.Cell(rowIdx, 2).Value = item.studentId;
-                ws.Cell(rowIdx, 3).Value = item.fullName;
-                ws.Cell(rowIdx, 4).Value = item.email ?? "";
-                ws.Cell(rowIdx, 5).Value = item.courseCode;
-                ws.Cell(rowIdx, 6).Value = item.courseName;
-                ws.Cell(rowIdx, 7).Value = item.riskProbability;
-                ws.Cell(rowIdx, 8).Value = item.riskLevel;
-                ws.Cell(rowIdx, 9).Value = item.hasLearningPlan ? "Đã kích hoạt" : "Chưa có";
+                ws.Cell(rowIdx, 2).Value = item.StudentId;
+                ws.Cell(rowIdx, 3).Value = item.FullName;
+                ws.Cell(rowIdx, 4).Value = item.Email;
+                ws.Cell(rowIdx, 5).Value = item.ClassCode;
+                ws.Cell(rowIdx, 6).Value = item.CourseCode;
+                ws.Cell(rowIdx, 7).Value = item.CourseName;
+                ws.Cell(rowIdx, 8).Value = item.RiskProbability;
+                ws.Cell(rowIdx, 9).Value = item.RiskLevel;
+                ws.Cell(rowIdx, 10).Value = item.HasLearningPlan ? "Đã kích hoạt" : "Chưa có";
 
                 // Định dạng màu cho cột nguy cơ
-                ws.Cell(rowIdx, 7).Style.Font.Bold = true;
-                ws.Cell(rowIdx, 7).Style.Font.FontColor = XLColor.Red;
-                ws.Cell(rowIdx, 8).Style.Font.Bold = true;
-                ws.Cell(rowIdx, 8).Style.Font.FontColor = XLColor.FromHtml("#b91c1c");
+                if (item.RiskProbability >= 70.0)
+                {
+                    ws.Cell(rowIdx, 8).Style.Font.Bold = true;
+                    ws.Cell(rowIdx, 8).Style.Font.FontColor = XLColor.Red;
+                    ws.Cell(rowIdx, 9).Style.Font.Bold = true;
+                    ws.Cell(rowIdx, 9).Style.Font.FontColor = XLColor.FromHtml("#b91c1c");
+                }
+                else
+                {
+                    ws.Cell(rowIdx, 8).Style.Font.Bold = true;
+                    ws.Cell(rowIdx, 8).Style.Font.FontColor = XLColor.DarkOrange;
+                    ws.Cell(rowIdx, 9).Style.Font.Bold = true;
+                    ws.Cell(rowIdx, 9).Style.Font.FontColor = XLColor.DarkOrange;
+                }
 
                 rowIdx++;
             }
