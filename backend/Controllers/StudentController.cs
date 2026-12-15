@@ -592,31 +592,56 @@ namespace AcademicWarningApi.Controllers
                                     select e).FirstOrDefaultAsync();
             if (enrollment == null) return NotFound(new { message = "Không tìm thấy học phần đăng ký" });
 
+            var latestAssessment = await _context.RiskAssessments
+                .Where(a => a.EnrollmentId == enrollment.EnrollmentId)
+                .OrderByDescending(a => a.AssessedAt)
+                .FirstOrDefaultAsync();
+
+            var latestRecord = await _context.LearningRecords
+                .Where(r => r.EnrollmentId == enrollment.EnrollmentId)
+                .OrderByDescending(r => r.RecordedAt)
+                .FirstOrDefaultAsync();
+
             var plan = await _context.LearningPlans
                 .Include(p => p.Items)
                     .ThenInclude(i => i.Resource)
                 .Include(p => p.Items)
                     .ThenInclude(i => i.ProgressLogs)
                 .Where(p => p.EnrollmentId == enrollment.EnrollmentId && p.Status == "Active")
-                .OrderByDescending(p => p.StartDate)
+                .OrderByDescending(p => p.PlanId)
                 .FirstOrDefaultAsync();
 
-            // Nếu chưa có lộ trình, tự động khởi tạo lộ trình chuẩn theo MOD08-F01
-            if (plan == null)
+            bool needsRegenerate = plan == null ||
+                (latestAssessment != null && plan.AssessmentId != latestAssessment.AssessmentId);
+
+            // Nếu chưa có lộ trình HOẶC đã có kết quả đánh giá AI mới từ dữ liệu LMS mới -> tự động đề xuất lộ trình nhiệm vụ mới phù hợp mức rủi ro mới!
+            if (needsRegenerate)
             {
-                var latestAssessment = await _context.RiskAssessments
-                    .Where(a => a.EnrollmentId == enrollment.EnrollmentId)
-                    .OrderByDescending(a => a.AssessedAt)
-                    .FirstOrDefaultAsync();
+                if (plan != null)
+                {
+                    plan.Status = "Archived";
+                }
 
                 var offering = await _context.CourseOfferings.Include(o => o.Course).FirstOrDefaultAsync(o => o.OfferingId == enrollment.OfferingId);
                 var cName = offering?.Course?.CourseName ?? courseId;
+
+                double riskProb = latestAssessment?.RiskProbability ?? 0.5;
+                int riskPct = (int)Math.Round(riskProb * 100);
+                double att = latestRecord?.AttendanceRate ?? 85.0;
+                double quiz = latestRecord?.QuizAvg ?? 7.0;
+                int missing = latestRecord?.MissingAssignment ?? 0;
+
+                string planTitle = riskPct >= 70
+                    ? $"Lộ trình Phục hồi Khẩn cấp (Nguy cơ {riskPct}%) - {cName}"
+                    : (riskPct >= 40
+                        ? $"Lộ trình Gia cố & Bứt phá (Nguy cơ {riskPct}%) - {cName}"
+                        : $"Lộ trình Duy trì Phong độ & Chinh phục Điểm A (An toàn {riskPct}%) - {cName}");
 
                 plan = new LearningPlan
                 {
                     EnrollmentId = enrollment.EnrollmentId,
                     AssessmentId = latestAssessment?.AssessmentId ?? 1,
-                    PlanName = $"Lộ trình Phục hồi Học tập Cá nhân hóa - {cName}",
+                    PlanName = planTitle,
                     StartDate = DateTime.UtcNow.Date,
                     EndDate = DateTime.UtcNow.Date.AddDays(28),
                     Status = "Active"
@@ -625,51 +650,148 @@ namespace AcademicWarningApi.Controllers
                 await _context.SaveChangesAsync();
 
                 var resList = await _context.LearningResources.Where(r => r.CourseId == offering!.CourseId).ToListAsync();
+                var labResId = resList.FirstOrDefault(r => r.ResourceType == "Lab")?.ResourceId;
+                var quizResId = resList.FirstOrDefault(r => r.ResourceType == "Quiz")?.ResourceId;
+                var readResId = resList.FirstOrDefault(r => r.ResourceType == "Reading" || r.ResourceType == "Video")?.ResourceId;
 
-                var task1 = new LearningPlanItem
+                List<LearningPlanItem> newTasks;
+                if (riskPct >= 70)
                 {
-                    PlanId = plan.PlanId,
-                    ResourceId = resList.FirstOrDefault(r => r.ResourceType == "Lab")?.ResourceId,
-                    Title = $"Hoàn thành nộp bài tập / Lab bù học phần {cName}",
-                    Description = "Cài đặt bài tập thực hành trọng tâm và nộp báo cáo đúng hạn qua Canvas LMS để kéo điểm quá trình.",
-                    DueDate = DateTime.UtcNow.Date.AddDays(3),
-                    Priority = 3,
-                    Status = "Pending"
-                };
-
-                var task2 = new LearningPlanItem
+                    newTasks = new List<LearningPlanItem>
+                    {
+                        new LearningPlanItem
+                        {
+                            PlanId = plan.PlanId,
+                            ResourceId = labResId,
+                            Title = $"Nộp bù ngay {(missing > 0 ? missing : 2)} bài tập / Lab còn thiếu môn {cName}",
+                            Description = $"Hoàn thành các bài thực hành quá hạn và nộp qua Canvas LMS để kéo điểm quá trình thoát vùng nguy cơ đỏ ({riskPct}%).",
+                            DueDate = DateTime.UtcNow.Date.AddDays(3),
+                            Priority = 3,
+                            Status = "Pending"
+                        },
+                        new LearningPlanItem
+                        {
+                            PlanId = plan.PlanId,
+                            ResourceId = quizResId,
+                            Title = $"Ôn luyện Quiz trọng tâm kéo điểm từ {quiz:0.0}/10 lên >= 6.5/10",
+                            Description = $"Tập trung làm lại các bài trắc nghiệm chương nền tảng của {cName} trên hệ thống LMS.",
+                            DueDate = DateTime.UtcNow.Date.AddDays(6),
+                            Priority = 3,
+                            Status = "Pending"
+                        },
+                        new LearningPlanItem
+                        {
+                            PlanId = plan.PlanId,
+                            ResourceId = readResId,
+                            Title = $"Cải thiện chuyên cần lên >= 80% (hiện tại {att:0}%) & đọc slide bài giảng",
+                            Description = "Đi học đầy đủ các buổi còn lại và truy cập tài liệu LMS ít nhất 4 ngày/tuần.",
+                            DueDate = DateTime.UtcNow.Date.AddDays(9),
+                            Priority = 2,
+                            Status = "Pending"
+                        },
+                        new LearningPlanItem
+                        {
+                            PlanId = plan.PlanId,
+                            Title = $"Gặp trực tiếp Giảng viên / Cố vấn học tập ký cam kết phục hồi",
+                            Description = "Trao đổi kế hoạch cứu điểm và tham gia buổi phụ đạo cuối tuần cùng trợ giảng bộ môn.",
+                            DueDate = DateTime.UtcNow.Date.AddDays(12),
+                            Priority = 2,
+                            Status = "Pending"
+                        }
+                    };
+                }
+                else if (riskPct >= 40)
                 {
-                    PlanId = plan.PlanId,
-                    ResourceId = resList.FirstOrDefault(r => r.ResourceType == "Quiz")?.ResourceId,
-                    Title = $"Luyện tập trắc nghiệm mô phỏng Quiz ôn tập {cName}",
-                    Description = "Luyện tập đề thi thử trắc nghiệm trên hệ thống LMS đạt tối thiểu 7.0/10.",
-                    DueDate = DateTime.UtcNow.Date.AddDays(6),
-                    Priority = 2,
-                    Status = "Pending"
-                };
-
-                var task3 = new LearningPlanItem
+                    newTasks = new List<LearningPlanItem>
+                    {
+                        new LearningPlanItem
+                        {
+                            PlanId = plan.PlanId,
+                            ResourceId = labResId,
+                            Title = $"Hoàn thiện 100% bài tập thực hành Lab môn {cName}",
+                            Description = $"Đảm bảo không để phát sinh thêm bài nợ (hiện tại thiếu {missing} bài) để đưa rủi ro từ {riskPct}% về vùng An toàn.",
+                            DueDate = DateTime.UtcNow.Date.AddDays(4),
+                            Priority = 2,
+                            Status = "Pending"
+                        },
+                        new LearningPlanItem
+                        {
+                            PlanId = plan.PlanId,
+                            ResourceId = quizResId,
+                            Title = $"Luyện đề Quiz mô phỏng nâng điểm từ {quiz:0.0}/10 lên >= 7.5/10",
+                            Description = "Rà soát các câu hỏi hay sai trong các bài Quiz định kỳ trên LMS.",
+                            DueDate = DateTime.UtcNow.Date.AddDays(7),
+                            Priority = 2,
+                            Status = "Pending"
+                        },
+                        new LearningPlanItem
+                        {
+                            PlanId = plan.PlanId,
+                            ResourceId = readResId,
+                            Title = $"Hệ thống hóa kiến thức trọng tâm & ôn slide chuẩn bị thi cuối kỳ",
+                            Description = $"Duy trì chuyên cần ổn định ({att:0}%) và tổng hợp sơ đồ tư duy các chương trọng tâm.",
+                            DueDate = DateTime.UtcNow.Date.AddDays(10),
+                            Priority = 1,
+                            Status = "Pending"
+                        },
+                        new LearningPlanItem
+                        {
+                            PlanId = plan.PlanId,
+                            Title = $"Tham gia thảo luận nhóm giải đề mẫu cùng lớp học phần",
+                            Description = "Luyện giải đề thi các kỳ trước để tăng tốc độ làm bài và độ chính xác.",
+                            DueDate = DateTime.UtcNow.Date.AddDays(14),
+                            Priority = 1,
+                            Status = "Pending"
+                        }
+                    };
+                }
+                else
                 {
-                    PlanId = plan.PlanId,
-                    ResourceId = resList.FirstOrDefault(r => r.ResourceType == "Reading" || r.ResourceType == "Video")?.ResourceId,
-                    Title = $"Nghiên cứu tài liệu học phần & Video bài giảng tuần trọng tâm",
-                    Description = "Xem video tóm tắt kiến thức cốt lõi và đọc lại slide bài giảng từ tuần 1 đến tuần 8.",
-                    DueDate = DateTime.UtcNow.Date.AddDays(9),
-                    Priority = 1,
-                    Status = "Pending"
-                };
+                    newTasks = new List<LearningPlanItem>
+                    {
+                        new LearningPlanItem
+                        {
+                            PlanId = plan.PlanId,
+                            ResourceId = quizResId,
+                            Title = $"Luyện đề thi thử cuối kỳ mục tiêu đạt điểm A / A+ môn {cName}",
+                            Description = $"Kết quả hiện tại rất tốt (Quiz {quiz:0.0}/10, chuyên cần {att:0}%). Thực hành bộ đề nâng cao để tối ưu điểm tổng kết.",
+                            DueDate = DateTime.UtcNow.Date.AddDays(5),
+                            Priority = 1,
+                            Status = "Pending"
+                        },
+                        new LearningPlanItem
+                        {
+                            PlanId = plan.PlanId,
+                            ResourceId = labResId,
+                            Title = $"Thực hiện bài tập mở rộng & tối ưu hóa bài toán thực tế {cName}",
+                            Description = "Áp dụng kiến thức đã học để giải các bài tập nâng cao hoặc dự án nhỏ tích điểm cộng.",
+                            DueDate = DateTime.UtcNow.Date.AddDays(9),
+                            Priority = 1,
+                            Status = "Pending"
+                        },
+                        new LearningPlanItem
+                        {
+                            PlanId = plan.PlanId,
+                            ResourceId = readResId,
+                            Title = $"Tổng hợp tài liệu & duy trì nhịp độ học tập ổn định trên LMS",
+                            Description = $"Giữ vững chuyên cần {att:0}% và tỷ lệ nộp bài đúng hạn 100% đến hết học kỳ.",
+                            DueDate = DateTime.UtcNow.Date.AddDays(12),
+                            Priority = 1,
+                            Status = "Pending"
+                        },
+                        new LearningPlanItem
+                        {
+                            PlanId = plan.PlanId,
+                            Title = $"Chia sẻ kinh nghiệm ôn tập & hỗ trợ nhóm bạn cùng lớp",
+                            Description = "Tham gia thảo luận giải đáp thắc mắc trên diễn đàn LMS để củng cố sâu kiến thức.",
+                            DueDate = DateTime.UtcNow.Date.AddDays(15),
+                            Priority = 1,
+                            Status = "Pending"
+                        }
+                    };
+                }
 
-                var task4 = new LearningPlanItem
-                {
-                    PlanId = plan.PlanId,
-                    Title = $"Tham gia buổi cố vấn / phụ đạo cùng Trợ giảng bộ môn (Zoom)",
-                    Description = "Tham gia buổi phụ đạo cuối tuần để được giải đáp thắc mắc và định hướng ôn thi giữa kỳ.",
-                    DueDate = DateTime.UtcNow.Date.AddDays(12),
-                    Priority = 2,
-                    Status = "Pending"
-                };
-
-                _context.LearningPlanItems.AddRange(task1, task2, task3, task4);
+                _context.LearningPlanItems.AddRange(newTasks);
                 await _context.SaveChangesAsync();
 
                 await _context.Entry(plan).Collection(p => p.Items).Query().Include(i => i.Resource).Include(i => i.ProgressLogs).LoadAsync();
