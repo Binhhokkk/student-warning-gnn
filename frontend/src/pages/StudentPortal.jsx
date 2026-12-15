@@ -626,7 +626,10 @@ export default function StudentPortal({
                   </div>
                 </div>
                 <button 
-                  onClick={() => onTabChange('pathway')}
+                  onClick={() => {
+                    setPathwayCourseId(selectedCourseId);
+                    onTabChange('pathway');
+                  }}
                   className="px-4 py-2.5 rounded-xl bg-primary text-on-primary font-semibold text-[13px] hover:bg-primary-container transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[18px]">alt_route</span>
@@ -878,7 +881,10 @@ export default function StudentPortal({
                 </div>
 
                 <button 
-                  onClick={() => onTabChange('pathway')}
+                  onClick={() => {
+                    setPathwayCourseId(selectedCourseId);
+                    onTabChange('pathway');
+                  }}
                   className="w-full py-2.5 rounded-xl bg-primary text-on-primary font-bold text-[13px] hover:bg-primary-container transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[18px]">assignment_turned_in</span>
@@ -1197,7 +1203,8 @@ export default function StudentPortal({
                   return (
                     <div 
                       key={notif.notificationId}
-                      className={`bg-surface-container-lowest p-5 rounded-2xl shadow-sm border-l-4 ${borderColor} space-y-3 transition-all ${!notif.isRead ? 'ring-1 ring-primary/20' : 'opacity-90'}`}
+                      onClick={() => { if (!notif.isRead) handleMarkAsRead(notif.notificationId); }}
+                      className={`bg-surface-container-lowest p-5 rounded-2xl shadow-sm border-l-4 ${borderColor} space-y-3 transition-all ${!notif.isRead ? 'ring-1 ring-primary/20 cursor-pointer hover:bg-surface-container-low/40' : 'opacity-90'}`}
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex items-center gap-3">
@@ -1246,7 +1253,12 @@ export default function StudentPortal({
                       <div className="flex items-center gap-3 pt-2 border-t border-surface-container text-[12px]">
                         {(isWarning || isReminder || notif.type === 'Success') && (
                           <button 
-                            onClick={() => {
+                            onClick={(e) => {
+                              if (!notif.isRead) {
+                                handleMarkAsRead(notif.notificationId, e);
+                              } else {
+                                e.stopPropagation();
+                              }
                               const combinedText = `${notif.title || ''} ${notif.message || ''}`.toUpperCase();
                               const matchedCourse = courses.find(c =>
                                 combinedText.includes(`(${(c.code || c.id || '').toUpperCase()})`) ||
