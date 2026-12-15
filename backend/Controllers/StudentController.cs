@@ -617,10 +617,8 @@ namespace AcademicWarningApi.Controllers
                 foreach (var enr in studentEnrollments)
                 {
                     var p = latestPlansByEnr.FirstOrDefault(x => x.EnrollmentId == enr.EnrollmentId);
-                    if (p == null || p.Items.Count == 0) continue;
-
-                    int cTotal = p.Items.Count;
-                    int cDone = p.Items.Count(i => i.Status == "Completed" || i.ProgressLogs.Any(pr => pr.Status == "Completed"));
+                    int cTotal = p?.Items.Count ?? 0;
+                    int cDone = p != null ? p.Items.Count(i => i.Status == "Completed" || i.ProgressLogs.Any(pr => pr.Status == "Completed")) : 0;
                     double cPct = cTotal > 0 ? Math.Round((double)cDone / cTotal * 100, 1) : 0;
 
                     grandTotal += cTotal;
@@ -634,6 +632,8 @@ namespace AcademicWarningApi.Controllers
                         completedCount = cDone,
                         progressPercent = cPct
                     });
+
+                    if (p == null || p.Items.Count == 0) continue;
 
                     foreach (var i in p.Items)
                     {

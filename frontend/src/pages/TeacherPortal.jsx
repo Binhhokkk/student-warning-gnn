@@ -188,10 +188,17 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
     async function loadStudentPlan() {
       if (!selectedStudent || !selectedCourse) return;
       setLoadingPlan(true);
-      setPlanCourseFilter('all');
       try {
         const data = await fetchStudentLearningPlan(selectedStudent.id, selectedCourse);
         setStudentPlan(data);
+        if (data?.isMultiCourse && data?.courseSummaries?.length > 0) {
+          const defaultCode =
+            data.courseSummaries.find(c => c.courseCode === selectedStudent.courseId)?.courseCode ||
+            data.courseSummaries[0].courseCode;
+          setPlanCourseFilter(defaultCode);
+        } else {
+          setPlanCourseFilter('all');
+        }
       } catch (err) {
         setStudentPlan(null);
       } finally {
@@ -1327,35 +1334,51 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
               </div>
             )}
 
-            {/* Course Filter Pills when viewing All Courses */}
+            {/* Danh sách tất cả học phần sinh viên tham gia -> chọn môn để xem nhiệm vụ của môn đó */}
             {studentPlan?.isMultiCourse && studentPlan?.courseSummaries?.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setPlanCourseFilter('all')}
-                  className={`px-3 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer border ${
-                    planCourseFilter === 'all'
-                      ? 'bg-primary text-on-primary border-primary shadow-xs'
-                      : 'bg-surface-container-low text-on-surface-variant border-surface-container hover:bg-surface-container'
-                  }`}
-                >
-                  Tất cả ({studentPlan.completedCount}/{studentPlan.totalTasks})
-                </button>
-                {studentPlan.courseSummaries.map(cs => (
-                  <button
-                    key={cs.courseCode}
-                    type="button"
-                    onClick={() => setPlanCourseFilter(cs.courseCode)}
-                    className={`px-3 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer border flex items-center gap-1.5 ${
-                      planCourseFilter === cs.courseCode
-                        ? 'bg-primary text-on-primary border-primary shadow-xs'
-                        : 'bg-surface-container-low text-on-surface-variant border-surface-container hover:bg-surface-container'
-                    }`}
+              <div className="p-3.5 rounded-xl bg-surface-container-low/60 border border-surface-container space-y-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <span className="text-[12px] font-bold text-primary flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[17px]">menu_book</span>
+                    <span>Chọn học phần sinh viên đang tham gia ({studentPlan.courseSummaries.length} môn):</span>
+                  </span>
+                  <select
+                    value={planCourseFilter}
+                    onChange={(e) => setPlanCourseFilter(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-surface-container text-[12px] font-bold text-primary cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary"
                   >
-                    <span className="font-mono">{cs.courseCode}</span>
-                    <span className="opacity-80">• {cs.completedCount}/{cs.totalTasks}</span>
-                  </button>
-                ))}
+                    {studentPlan.courseSummaries.map(cs => (
+                      <option key={cs.courseCode} value={cs.courseCode}>
+                        {cs.courseCode} — {cs.courseName} ({cs.completedCount}/{cs.totalTasks} nhiệm vụ)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {studentPlan.courseSummaries.map(cs => {
+                    const isSelected = planCourseFilter === cs.courseCode;
+                    return (
+                      <button
+                        key={cs.courseCode}
+                        type="button"
+                        onClick={() => setPlanCourseFilter(cs.courseCode)}
+                        className={`px-3 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer border flex items-center gap-1.5 ${
+                          isSelected
+                            ? 'bg-primary text-on-primary border-primary shadow-xs'
+                            : 'bg-surface-container-lowest text-on-surface-variant border-surface-container hover:bg-surface-container'
+                        }`}
+                      >
+                        <span className="font-mono">{cs.courseCode}</span>
+                        <span className="max-w-[160px] truncate font-medium opacity-90">{cs.courseName}</span>
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${
+                          isSelected ? 'bg-white/20 text-white' : 'bg-surface-container text-primary'
+                        }`}>
+                          {cs.completedCount}/{cs.totalTasks}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -1365,11 +1388,22 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                 <span className="material-symbols-outlined text-[24px] animate-spin text-primary">sync</span>
                 <p className="mt-1">Đang tải dữ liệu tiến độ thực hiện từ CSDL...</p>
               </div>
-            ) : studentPlan && studentPlan.tasks && studentPlan.tasks.length > 0 ? (
+            ) : (() => {
+              const displayedTasks = studentPlan?.tasks
+                ? (studentPlan.isMultiCourse
+                    ? studentPlan.tasks.filter(t => t.courseCode === planCourseFilter)
+                    : studentPlan.tasks)
+                : [];
+              if (displayedTasks.length === 0) {
+                return (
+                  <div className="py-6 text-center text-outline text-[13px] bg-surface-container-low/30 rounded-xl">
+                    Chưa có lộ trình can thiệp nào được kích hoạt cho sinh viên này ở học phần {studentPlan?.isMultiCourse ? planCourseFilter : selectedCourse}.
+                  </div>
+                );
+              }
+              return (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                {studentPlan.tasks
-                  .filter(t => planCourseFilter === 'all' || t.courseCode === planCourseFilter)
-                  .map((task) => (
+                {displayedTasks.map((task) => (
                   <div 
                     key={task.id}
                     className={`p-3.5 rounded-xl border flex items-start gap-3 transition-all ${
@@ -1422,11 +1456,8 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
                   </div>
                 ))}
               </div>
-            ) : (
-              <div className="py-6 text-center text-outline text-[13px] bg-surface-container-low/30 rounded-xl">
-                Chưa có lộ trình can thiệp nào được kích hoạt cho sinh viên này ở học phần {selectedCourse}.
-              </div>
-            )}
+              );
+            })()}
           </div>
         </div>
       )}
