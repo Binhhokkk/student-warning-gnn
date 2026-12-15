@@ -55,7 +55,7 @@ namespace AcademicWarningApi.Controllers
                     n.Message,
                     n.Type,
                     n.IsRead,
-                    n.CreatedAt
+                    CreatedAt = DateTime.SpecifyKind(n.CreatedAt, DateTimeKind.Utc)
                 })
             });
         }

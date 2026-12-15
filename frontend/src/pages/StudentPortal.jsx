@@ -1212,7 +1212,11 @@ export default function StudentPortal({
                               )}
                             </div>
                             <div className="text-[11px] text-outline">
-                              {new Date(notif.createdAt).toLocaleString('vi-VN')} • {notif.type}
+                              {new Date(
+                                typeof notif.createdAt === 'string' && !/[zZ]|[+-]\d{2}:\d{2}$/.test(notif.createdAt)
+                                  ? `${notif.createdAt}Z`
+                                  : notif.createdAt
+                              ).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} • {notif.type}
                             </div>
                           </div>
                         </div>
