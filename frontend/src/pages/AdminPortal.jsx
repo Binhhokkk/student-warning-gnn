@@ -2108,7 +2108,9 @@ export default function AdminPortal({ user, activeTab, onTabChange }) {
                           >
                             <option value="Học kỳ 1">Học kỳ 1</option>
                             <option value="Học kỳ 2">Học kỳ 2 (Hiện tại)</option>
+                            <option value="Học kỳ 3">Học kỳ 3</option>
                             <option value="Học kỳ Hè">Học kỳ Hè</option>
+                            <option value="Học kỳ Phụ">Học kỳ Phụ (Học lại / Cải thiện)</option>
                           </select>
                         </div>
 
@@ -2119,8 +2121,12 @@ export default function AdminPortal({ user, activeTab, onTabChange }) {
                             onChange={(e) => setNewCourseOffering(prev => ({ ...prev, academicYear: e.target.value }))}
                             className="w-full p-2.5 rounded-xl bg-surface-container text-[13px] text-on-surface font-medium focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
                           >
+                            <option value="2022-2023">2022–2023</option>
+                            <option value="2023-2024">2023–2024</option>
                             <option value="2024-2025">2024–2025 (Niên khóa hiện tại)</option>
                             <option value="2025-2026">2025–2026</option>
+                            <option value="2026-2027">2026–2027</option>
+                            <option value="2027-2028">2027–2028</option>
                           </select>
                         </div>
                       </div>
@@ -2738,7 +2744,9 @@ export default function AdminPortal({ user, activeTab, onTabChange }) {
                         >
                           <option value="Học kỳ 1">Học kỳ 1</option>
                           <option value="Học kỳ 2">Học kỳ 2 (Hiện tại)</option>
+                          <option value="Học kỳ 3">Học kỳ 3</option>
                           <option value="Học kỳ Hè">Học kỳ Hè</option>
+                          <option value="Học kỳ Phụ">Học kỳ Phụ (Học lại / Cải thiện)</option>
                         </select>
                       </div>
 
@@ -2749,8 +2757,12 @@ export default function AdminPortal({ user, activeTab, onTabChange }) {
                           onChange={(e) => setEditCourseOffering(prev => ({ ...prev, academicYear: e.target.value }))}
                           className="w-full p-2.5 rounded-xl bg-surface-container text-[13px] text-on-surface font-medium focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
                         >
+                          <option value="2022-2023">2022–2023</option>
+                          <option value="2023-2024">2023–2024</option>
                           <option value="2024-2025">2024–2025 (Niên khóa hiện tại)</option>
                           <option value="2025-2026">2025–2026</option>
+                          <option value="2026-2027">2026–2027</option>
+                          <option value="2027-2028">2027–2028</option>
                         </select>
                       </div>
                     </div>
