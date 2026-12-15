@@ -1366,6 +1366,30 @@ namespace AcademicWarningApi.Controllers
                         PredictionLabel = newProb >= 0.7 ? "Nguy cơ rớt cao" : (newProb >= 0.4 ? "Cần theo dõi" : "An toàn"),
                         AssessedAt = DateTime.UtcNow
                     });
+
+                    // Tự động gửi thông báo thời gian thực cho sinh viên ngay khi nạp dữ liệu LMS mới
+                    int riskPctInt = (int)Math.Round(newProb * 100.0);
+                    string notifType = newProb >= 0.7 ? "Warning" : (newProb >= 0.4 ? "Reminder" : "Success");
+                    string notifTitle = newProb >= 0.7
+                        ? $"Cảnh báo nguy cơ cao: Học phần {c.CourseName} ({c.CourseCode})"
+                        : (newProb >= 0.4
+                            ? $"Nhắc nhở học vụ: Học phần {c.CourseName} ({c.CourseCode})"
+                            : $"Chúc mừng tiến bộ: Học phần {c.CourseName} ({c.CourseCode})");
+                    string notifMsg = newProb >= 0.7
+                        ? $"Dữ liệu LMS mới cập nhật — Hệ thống AI phát hiện nguy cơ trượt học phần ở mức {riskPctInt}%. Lộ trình phục hồi học tập khẩn cấp mới đã được kích hoạt."
+                        : (newProb >= 0.4
+                            ? $"Dữ liệu LMS mới cập nhật — Nguy cơ học vụ ở mức trung bình ({riskPctInt}%). Hãy hoàn thành các nhiệm vụ ôn tập mới được đề xuất."
+                            : $"Dữ liệu LMS mới cập nhật — Nguy cơ trượt môn đã giảm về vùng An toàn ({riskPctInt}%). Hãy tiếp tục duy trì phong độ để chinh phục điểm A!");
+
+                    _context.Notifications.Add(new Notification
+                    {
+                        UserId = s.UserId,
+                        Title = notifTitle,
+                        Message = notifMsg,
+                        Type = notifType,
+                        IsRead = false,
+                        CreatedAt = DateTime.UtcNow
+                    });
                 }
                 catch
                 {
