@@ -1254,7 +1254,7 @@ export default function StudentPortal({
                               );
                               if (matchedCourse) {
                                 setPathwayCourseId(matchedCourse.id);
-                                setSelectedCourse(matchedCourse);
+                                setSelectedCourseId(matchedCourse.id);
                               }
                               onTabChange('pathway');
                             }}
