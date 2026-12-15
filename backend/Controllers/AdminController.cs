@@ -1360,7 +1360,7 @@ namespace AcademicWarningApi.Controllers
                     {
                         EnrollmentId = enrollment.EnrollmentId,
                         RecordId = record.RecordId,
-                        ModelId = defaultModel?.ModelId ?? 1,
+                        ModelVersionId = defaultModel?.ModelVersionId ?? 1,
                         RiskProbability = newProb,
                         RiskLevel = newLevel,
                         PredictionLabel = newProb >= 0.7 ? "Nguy cơ rớt cao" : (newProb >= 0.4 ? "Cần theo dõi" : "An toàn"),

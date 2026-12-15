@@ -132,7 +132,7 @@ namespace AcademicWarningApi.Controllers
                         {
                             EnrollmentId = item.EnrollmentId,
                             RecordId = record.RecordId,
-                            ModelId = defaultModel?.ModelId ?? 1,
+                            ModelVersionId = defaultModel?.ModelVersionId ?? 1,
                             RiskProbability = riskProb,
                             RiskLevel = riskProb >= 0.7 ? "Cao" : (riskProb >= 0.4 ? "Trung bình" : "Thấp"),
                             PredictionLabel = riskProb >= 0.7 ? "Nguy cơ rớt cao" : (riskProb >= 0.4 ? "Cần theo dõi" : "An toàn"),
