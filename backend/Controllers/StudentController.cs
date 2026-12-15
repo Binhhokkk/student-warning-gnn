@@ -101,7 +101,56 @@ namespace AcademicWarningApi.Controllers
                 var record = records.FirstOrDefault(r => r.EnrollmentId == item.EnrollmentId);
                 var assessment = assessments.FirstOrDefault(a => a.EnrollmentId == item.EnrollmentId);
 
-                double riskProb = assessment?.RiskProbability ?? (record != null && record.AttendanceRate < 70 ? 0.85 : 0.15);
+                double riskProb;
+                // Nếu có bản ghi học tập mới hơn đánh giá AI cũ -> gọi AI XGBoost tính lại ngay lập tức!
+                if (record != null && (assessment == null || record.RecordedAt > assessment.AssessedAt))
+                {
+                    double clicks = record.LMSLoginCount * 4.0;
+                    double days = record.LMSActiveDays;
+                    double mean = days > 0 ? clicks / days : 6.0;
+                    double score = record.QuizAvg * 10.0;
+                    double assess = Math.Max(0.0, 5.0 - record.MissingAssignment);
+                    try
+                    {
+                        var aiRes = await _aiClient.PredictRiskAsync(new
+                        {
+                            student_id = student.StudentCode,
+                            student_name = student.User?.FullName ?? student.StudentCode,
+                            course_code = item.CourseCode,
+                            algorithm = "xgboost",
+                            total_clicks = clicks,
+                            mean_clicks = mean,
+                            active_days = days,
+                            avg_score = score,
+                            assessments_completed = assess
+                        });
+                        var root = aiRes.RootElement;
+                        riskProb = root.TryGetProperty("risk_score", out var rs) ? rs.GetDouble() : 0.35;
+
+                        var defaultModel = await _context.ModelVersions.FirstOrDefaultAsync();
+                        var freshAssessment = new RiskAssessment
+                        {
+                            EnrollmentId = item.EnrollmentId,
+                            RecordId = record.RecordId,
+                            ModelId = defaultModel?.ModelId ?? 1,
+                            RiskProbability = riskProb,
+                            RiskLevel = riskProb >= 0.7 ? "Cao" : (riskProb >= 0.4 ? "Trung bình" : "Thấp"),
+                            PredictionLabel = riskProb >= 0.7 ? "Nguy cơ rớt cao" : (riskProb >= 0.4 ? "Cần theo dõi" : "An toàn"),
+                            AssessedAt = DateTime.UtcNow
+                        };
+                        _context.RiskAssessments.Add(freshAssessment);
+                        await _context.SaveChangesAsync();
+                    }
+                    catch
+                    {
+                        riskProb = assessment?.RiskProbability ?? (record.AttendanceRate < 70 ? 0.85 : 0.25);
+                    }
+                }
+                else
+                {
+                    riskProb = assessment?.RiskProbability ?? (record != null && record.AttendanceRate < 70 ? 0.85 : 0.15);
+                }
+
                 int riskPercent = (int)Math.Round(riskProb * 100);
 
                 string level = riskPercent >= 70 ? "danger" : (riskPercent >= 40 ? "warning" : "safe");

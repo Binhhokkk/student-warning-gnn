@@ -1328,6 +1328,50 @@ namespace AcademicWarningApi.Controllers
                 };
 
                 _context.LearningRecords.Add(record);
+                await _context.SaveChangesAsync();
+
+                // Tự động kích hoạt AI XGBoost dự báo lại & lưu RiskAssessment mới nhất ngay khi nạp Excel
+                try
+                {
+                    double clicks = record.LMSLoginCount * 4.0;
+                    double days = record.LMSActiveDays;
+                    double mean = days > 0 ? clicks / days : 6.0;
+                    double score = record.QuizAvg * 10.0;
+                    double assess = Math.Max(0.0, 5.0 - record.MissingAssignment);
+
+                    var aiRes = await _aiClient.PredictRiskAsync(new
+                    {
+                        student_id = s.StudentCode,
+                        student_name = s.StudentCode,
+                        course_code = c.CourseCode,
+                        algorithm = "xgboost",
+                        total_clicks = clicks,
+                        mean_clicks = mean,
+                        active_days = days,
+                        avg_score = score,
+                        assessments_completed = assess
+                    });
+                    var root = aiRes.RootElement;
+                    double newProb = root.TryGetProperty("risk_score", out var rs) ? rs.GetDouble() : 0.35;
+                    string newLevel = newProb >= 0.7 ? "Cao" : (newProb >= 0.4 ? "Trung bình" : "Thấp");
+
+                    var defaultModel = await _context.ModelVersions.FirstOrDefaultAsync();
+                    _context.RiskAssessments.Add(new RiskAssessment
+                    {
+                        EnrollmentId = enrollment.EnrollmentId,
+                        RecordId = record.RecordId,
+                        ModelId = defaultModel?.ModelId ?? 1,
+                        RiskProbability = newProb,
+                        RiskLevel = newLevel,
+                        PredictionLabel = newProb >= 0.7 ? "Nguy cơ rớt cao" : (newProb >= 0.4 ? "Cần theo dõi" : "An toàn"),
+                        AssessedAt = DateTime.UtcNow
+                    });
+                }
+                catch
+                {
+                    // Bỏ qua nếu AI Service tạm thời bận
+                }
+
                 insertedCount++;
             }
 
