@@ -1244,13 +1244,24 @@ export default function StudentPortal({
                       </p>
 
                       <div className="flex items-center gap-3 pt-2 border-t border-surface-container text-[12px]">
-                        {(isWarning || isReminder) && (
+                        {(isWarning || isReminder || notif.type === 'Success') && (
                           <button 
-                            onClick={() => onTabChange('pathway')}
+                            onClick={() => {
+                              const combinedText = `${notif.title || ''} ${notif.message || ''}`.toUpperCase();
+                              const matchedCourse = courses.find(c =>
+                                combinedText.includes(`(${(c.code || c.id || '').toUpperCase()})`) ||
+                                combinedText.includes((c.code || c.id || '').toUpperCase())
+                              );
+                              if (matchedCourse) {
+                                setPathwayCourseId(matchedCourse.id);
+                                setSelectedCourse(matchedCourse);
+                              }
+                              onTabChange('pathway');
+                            }}
                             className="text-secondary font-bold hover:underline flex items-center gap-1 cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[16px]">alt_route</span>
-                            <span>Mở lộ trình khắc phục</span>
+                            <span>{notif.type === 'Success' ? 'Xem lộ trình duy trì' : 'Mở lộ trình khắc phục'}</span>
                           </button>
                         )}
                       </div>
