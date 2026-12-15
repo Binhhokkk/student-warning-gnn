@@ -223,7 +223,7 @@ namespace AcademicWarningApi.Controllers
                 var completedCount = await (from p in _context.PlanProgress
                                             join pItem in _context.LearningPlanItems on p.PlanItemId equals pItem.PlanItemId
                                             join plan in _context.LearningPlans on pItem.PlanId equals plan.PlanId
-                                            where plan.EnrollmentId == item.EnrollmentId && p.Status == "Completed"
+                                            where plan.EnrollmentId == item.EnrollmentId && plan.Status == "Active" && p.Status == "Completed"
                                             select p.ProgressId).CountAsync();
 
                 analyzedList.Add(new
