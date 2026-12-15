@@ -181,12 +181,14 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
 
   // Load real-time learning plan & tasks progress for selectedStudent
   const [studentPlan, setStudentPlan] = useState(null);
+  const [planCourseFilter, setPlanCourseFilter] = useState('all');
   const [loadingPlan, setLoadingPlan] = useState(false);
 
   useEffect(() => {
     async function loadStudentPlan() {
       if (!selectedStudent || !selectedCourse) return;
       setLoadingPlan(true);
+      setPlanCourseFilter('all');
       try {
         const data = await fetchStudentLearningPlan(selectedStudent.id, selectedCourse);
         setStudentPlan(data);
@@ -1325,6 +1327,38 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
               </div>
             )}
 
+            {/* Course Filter Pills when viewing All Courses */}
+            {studentPlan?.isMultiCourse && studentPlan?.courseSummaries?.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPlanCourseFilter('all')}
+                  className={`px-3 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer border ${
+                    planCourseFilter === 'all'
+                      ? 'bg-primary text-on-primary border-primary shadow-xs'
+                      : 'bg-surface-container-low text-on-surface-variant border-surface-container hover:bg-surface-container'
+                  }`}
+                >
+                  Tất cả ({studentPlan.completedCount}/{studentPlan.totalTasks})
+                </button>
+                {studentPlan.courseSummaries.map(cs => (
+                  <button
+                    key={cs.courseCode}
+                    type="button"
+                    onClick={() => setPlanCourseFilter(cs.courseCode)}
+                    className={`px-3 py-1.5 rounded-xl text-[12px] font-bold transition-all cursor-pointer border flex items-center gap-1.5 ${
+                      planCourseFilter === cs.courseCode
+                        ? 'bg-primary text-on-primary border-primary shadow-xs'
+                        : 'bg-surface-container-low text-on-surface-variant border-surface-container hover:bg-surface-container'
+                    }`}
+                  >
+                    <span className="font-mono">{cs.courseCode}</span>
+                    <span className="opacity-80">• {cs.completedCount}/{cs.totalTasks}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Tasks Grid */}
             {loadingPlan ? (
               <div className="py-8 text-center text-outline text-[13px]">
@@ -1333,7 +1367,9 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
               </div>
             ) : studentPlan && studentPlan.tasks && studentPlan.tasks.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                {studentPlan.tasks.map((task) => (
+                {studentPlan.tasks
+                  .filter(t => planCourseFilter === 'all' || t.courseCode === planCourseFilter)
+                  .map((task) => (
                   <div 
                     key={task.id}
                     className={`p-3.5 rounded-xl border flex items-start gap-3 transition-all ${
@@ -1354,9 +1390,16 @@ export default function TeacherPortal({ user, activeTab, onTabChange }) {
 
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className={`text-[13px] font-bold truncate ${task.completed ? 'text-on-surface' : 'text-on-surface'}`}>
-                          {task.title}
-                        </span>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {task.courseCode && (
+                            <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-mono font-bold shrink-0">
+                              {task.courseCode}
+                            </span>
+                          )}
+                          <span className="text-[13px] font-bold truncate text-on-surface">
+                            {task.title}
+                          </span>
+                        </div>
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
                           task.completed 
                             ? 'bg-emerald-100 text-emerald-800' 

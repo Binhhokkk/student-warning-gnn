@@ -584,6 +584,100 @@ namespace AcademicWarningApi.Controllers
                 .FirstOrDefaultAsync(s => s.StudentCode.ToLower() == studentId.ToLower() || s.StudentId.ToString() == studentId);
             if (student == null) return NotFound(new { message = "Không tìm thấy sinh viên" });
 
+            // Hỗ trợ chế độ tổng hợp TẤT CẢ các học phần của sinh viên (dùng cho Cố vấn / Giảng viên ở chế độ All Courses)
+            if (string.Equals(courseId, "all", StringComparison.OrdinalIgnoreCase))
+            {
+                var studentEnrollments = await (from e in _context.Enrollments
+                                                join co in _context.CourseOfferings on e.OfferingId equals co.OfferingId
+                                                join c in _context.Courses on co.CourseId equals c.CourseId
+                                                where e.StudentId == student.StudentId
+                                                select new { e.EnrollmentId, c.CourseCode, c.CourseName }).ToListAsync();
+
+                var enrIds = studentEnrollments.Select(x => x.EnrollmentId).ToList();
+                var activePlans = await _context.LearningPlans
+                    .Include(p => p.Items)
+                        .ThenInclude(i => i.Resource)
+                    .Include(p => p.Items)
+                        .ThenInclude(i => i.ProgressLogs)
+                    .Where(p => enrIds.Contains(p.EnrollmentId) && p.Status == "Active")
+                    .OrderByDescending(p => p.PlanId)
+                    .ToListAsync();
+
+                // Mỗi Enrollment lấy đúng 1 lộ trình Active mới nhất
+                var latestPlansByEnr = activePlans
+                    .GroupBy(p => p.EnrollmentId)
+                    .Select(g => g.First())
+                    .ToList();
+
+                var allTasks = new List<object>();
+                var courseSummaries = new List<object>();
+                int grandTotal = 0;
+                int grandCompleted = 0;
+
+                foreach (var enr in studentEnrollments)
+                {
+                    var p = latestPlansByEnr.FirstOrDefault(x => x.EnrollmentId == enr.EnrollmentId);
+                    if (p == null || p.Items.Count == 0) continue;
+
+                    int cTotal = p.Items.Count;
+                    int cDone = p.Items.Count(i => i.Status == "Completed" || i.ProgressLogs.Any(pr => pr.Status == "Completed"));
+                    double cPct = cTotal > 0 ? Math.Round((double)cDone / cTotal * 100, 1) : 0;
+
+                    grandTotal += cTotal;
+                    grandCompleted += cDone;
+
+                    courseSummaries.Add(new
+                    {
+                        courseCode = enr.CourseCode,
+                        courseName = enr.CourseName,
+                        totalTasks = cTotal,
+                        completedCount = cDone,
+                        progressPercent = cPct
+                    });
+
+                    foreach (var i in p.Items)
+                    {
+                        bool isDone = i.Status == "Completed" || i.ProgressLogs.Any(pr => pr.Status == "Completed");
+                        string prioStr = i.Priority >= 3 ? "urgent" : (i.Priority == 2 ? "high" : "normal");
+                        allTasks.Add(new
+                        {
+                            id = i.PlanItemId.ToString(),
+                            planItemId = i.PlanItemId,
+                            courseCode = enr.CourseCode,
+                            courseName = enr.CourseName,
+                            title = i.Title,
+                            description = i.Description,
+                            deadline = i.DueDate.ToString("dd/MM/yyyy"),
+                            priority = prioStr,
+                            priorityNum = i.Priority,
+                            completed = isDone,
+                            status = isDone ? "Completed" : "Pending",
+                            points = i.Priority >= 3 ? "+15% tiến độ" : (i.Priority == 2 ? "+10% tiến độ" : "+5% tiến độ")
+                        });
+                    }
+                }
+
+                // Ưu tiên nhiệm vụ chưa hoàn thành & khẩn cấp lên đầu
+                var orderedTasks = allTasks
+                    .OrderBy(t => (bool)t.GetType().GetProperty("completed")!.GetValue(t)!)
+                    .ThenByDescending(t => (int)t.GetType().GetProperty("priorityNum")!.GetValue(t)!)
+                    .ToList();
+
+                double grandPct = grandTotal > 0 ? Math.Round((double)grandCompleted / grandTotal * 100, 1) : 0;
+
+                return Ok(new
+                {
+                    isMultiCourse = true,
+                    planName = $"Tổng hợp Lộ trình Học tập ({courseSummaries.Count} học phần)",
+                    status = "Active",
+                    progressPercent = grandPct,
+                    totalTasks = grandTotal,
+                    completedCount = grandCompleted,
+                    courseSummaries,
+                    tasks = orderedTasks
+                });
+            }
+
             var enrollment = await (from e in _context.Enrollments
                                     join co in _context.CourseOfferings on e.OfferingId equals co.OfferingId
                                     join c in _context.Courses on co.CourseId equals c.CourseId
